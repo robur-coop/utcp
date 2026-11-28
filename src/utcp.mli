@@ -345,6 +345,10 @@ end
 module User : sig
   val connect : src:Ipaddr.t -> ?src_port:int -> dst:Ipaddr.t -> dst_port:int ->
     'a State.t -> Mtime.t -> ('a State.t * flow * 'a * output, [ `Msg of string ]) result
+
+  val close : 'a State.t -> Mtime.t -> flow ->
+    ('a State.t * 'a list * (Ipaddr.t * Ipaddr.t * Segment.t) list,
+     [> `Bad_state of string * tcp_state | `Not_found ]) result
 end
 
 module Checksum = Checksum
