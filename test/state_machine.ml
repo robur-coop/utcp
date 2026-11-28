@@ -541,7 +541,7 @@ let to_established ~now =
   tcp
 
 let test_established =
- let est = to_established ~now:(Mtime.of_uint64_ns 0L) in
+  let est = to_established ~now:(Mtime.of_uint64_ns 0L) in
   let cw (tcp : 'a State.t) len =
     let conn = State.CM.find quad tcp.connections in
     let cb = conn.control_block in
@@ -566,7 +566,7 @@ let test_established =
       tcp_with_p tcp plen, None ;
       tcp, Some { basic_seg with src_port = listen_port ; dst_port = src_port ; seq = Sequence.incr rng_seq ; ack = Some (Sequence.incr initial_seq); window = 65535 };
       tcp_listen, None ;
-      tcp, None ;
+      tcp (* TODO wrong! close_wait *), None ;
       tcp, Some { basic_seg with src_port = listen_port ; dst_port = src_port ; seq = Sequence.incr rng_seq ; ack = Some (Sequence.incr initial_seq); window = 65535 } ;
       tcp_listen, None ;
       cw tcp plen, Some { basic_seg with src_port = listen_port ; dst_port = src_port ; seq = Sequence.incr rng_seq ; ack = Some (Sequence.addi initial_seq (2 + plen)); window = 65535 } ;
@@ -598,6 +598,13 @@ let test_established_window =
   let est = to_established ~now:(Mtime.of_uint64_ns 0L) in
   let seg = { basic_seg with src_port = listen_port ; dst_port = src_port ; window = 65535 } in
   let states tcp =
+    let tcp' =
+      let conn = State.CM.find quad tcp.State.connections in
+      let cb = conn.control_block in
+      let cb = { cb with snd_wnd = 0 ; snd_wl1 = Sequence.incr cb.snd_wl1 } in
+      let conn' = { conn with control_block = cb } in
+      { tcp with connections = State.CM.add quad conn' tcp.connections }
+    in
     [
       (* RST *)
       tcp, None ;
@@ -617,7 +624,7 @@ let test_established_window =
       tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
       tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
       tcp, None ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
+      tcp', Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
       tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
       tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
     ]
@@ -626,7 +633,7 @@ let test_established_window =
       "window established " ^ string_of_int cnt, `Quick, fun () ->
         Alcotest.check test_full_handle ("ESTABLISHED, seg " ^ name) (tcp, reply)
           (Input.handle_segment est (Mtime.of_uint64_ns 0L) quad seg))
-    (window_segs ~seq:(Sequence.incr initial_seq) (Sequence.incr initial_seq))
+    (window_segs ~seq:(Sequence.incr initial_seq) (Sequence.incr rng_seq))
     (List.mapi (fun idx (tcp, seg) ->
          idx, tcp, match seg with None -> [] | Some s -> [ (my_ip, your_ip, s) ])
         (states est))
