@@ -1063,6 +1063,89 @@ let test_last_ack_window =
          idx, tcp, match seg with None -> [] | Some s -> [ (my_ip, your_ip, s) ])
         (states la))
 
+let to_closing ~now =
+  let fw1 = to_fin_wait_1 ~now in
+  let seg = { basic_seg with flag = Some `Fin ; seq = Sequence.incr initial_seq ; ack = Some rng_seq } in
+  let c, _ = Input.handle_segment fw1 (Mtime.of_uint64_ns 0L) quad seg in
+  c
+
+let test_closing =
+  let c = to_closing ~now:(Mtime.of_uint64_ns 0L) in
+  let seg = { basic_seg with src_port = listen_port ; dst_port = src_port ; window = 65535 } in
+  let states tcp =
+    let tw =
+      let conn = State.CM.find quad tcp.State.connections in
+      let cb = conn.control_block in
+      let rttinf = { cb.t_rttinf with t_rttupdated = 1 ; tf_srtt_valid = true ; t_srtt = 0L ; t_rttvar = 0L ; t_lastrtt = Some 0L; t_lastshift =  Some 0 } in
+      let cb = { cb with snd_una = Sequence.incr cb.snd_una ; snd_wl1 = Sequence.incr cb.snd_wl1 ; snd_wl2 = Sequence.incr cb.snd_wl2 ; rcv_wnd = cb.rcv_wnd + 1 ; snd_wnd = 0 ; snd_cwnd = 2680 ; tt_rexmt = None ; tt_2msl = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60)) ; t_rttinf = rttinf ; t_rttseg = None } in
+      let conn' = { conn with control_block = cb ; tcp_state = Time_wait } in
+      { tcp with connections = State.CM.add quad conn' tcp.connections }
+    in
+    [
+      tcp, None ;
+      tw, None ;
+      tcp, Some { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.addi initial_seq 2) } ;
+      tcp_listen, None ;
+      tcp, None ;
+      tcp, Some { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.addi initial_seq 2) } ;
+      tcp_listen, None ;
+      tw, None ;
+    ]
+  in
+  List.map2 (fun (name, seg) (cnt, tcp, reply) ->
+      "closing " ^ string_of_int cnt, `Quick, fun () ->
+        Alcotest.check test_full_handle ("CLOSING, seg " ^ name) (tcp, reply)
+          (Input.handle_segment c (Mtime.of_uint64_ns 0L) quad seg))
+    (test_segs ~seq:(Sequence.addi initial_seq 2) (Sequence.addi rng_seq 2) "")
+    (List.mapi (fun idx (tcp, seg) ->
+         idx, tcp, match seg with None -> [] | Some s -> [ (my_ip, your_ip, s) ])
+        (states c))
+
+let test_closing_window =
+  let c = to_closing ~now:(Mtime.of_uint64_ns 0L) in
+  let seg = { basic_seg with src_port = listen_port ; dst_port = src_port ; window = 65535 } in
+  let states tcp =
+    let tw =
+      let conn = State.CM.find quad tcp.State.connections in
+      let cb = conn.control_block in
+      let rttinf = { cb.t_rttinf with t_rttupdated = 1 ; tf_srtt_valid = true ; t_srtt = 0L ; t_rttvar = 0L ; t_lastrtt = Some 0L; t_lastshift =  Some 0 } in
+      let cb = { cb with snd_una = Sequence.incr cb.snd_una ; snd_wl1 = Sequence.addi cb.snd_wl1 2 ; snd_wl2 = Sequence.incr cb.snd_wl2 ; rcv_wnd = cb.rcv_wnd + 1 ; snd_wnd = 0 ; snd_cwnd = 2680 ; tt_rexmt = None ; tt_2msl = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60)) ; t_rttinf = rttinf ; t_rttseg = None } in
+      let conn' = { conn with control_block = cb ; tcp_state = Time_wait } in
+      { tcp with connections = State.CM.add quad conn' tcp.connections }
+    in
+    [
+      (* RST *)
+      tcp, None ;
+      tcp, None ;
+      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
+      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
+      tcp, None ;
+      tcp, None ;
+      (* SYN *)
+      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
+      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
+      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
+      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
+      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
+      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
+      (* FIN *)
+      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
+      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
+      tcp, None ;
+      tw, None ;
+      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
+      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
+    ]
+  in
+  List.map2 (fun (name, seg) (cnt, tcp, reply) ->
+      "window closing " ^ string_of_int cnt, `Quick, fun () ->
+        Alcotest.check test_full_handle ("CLOSING, seg " ^ name) (tcp, reply)
+          (Input.handle_segment c (Mtime.of_uint64_ns 0L) quad seg))
+    (window_segs ~seq:(Sequence.addi initial_seq 2) (Sequence.addi rng_seq 2))
+    (List.mapi (fun idx (tcp, seg) ->
+         idx, tcp, match seg with None -> [] | Some s -> [ (my_ip, your_ip, s) ])
+        (states c))
+
 let run_timers tcp now n =
   let rec go tcp drops outs = function
     | 0 -> tcp, List.rev drops, List.rev outs
@@ -1476,4 +1559,5 @@ let tests =
   test_time_wait @ test_time_wait_window @
   test_close_wait @ test_close_wait_window @
   test_last_ack @ test_last_ack_window @
+  test_closing @ test_closing_window @
   test_window_probe @ test_teardown @ test_edge
