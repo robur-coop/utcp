@@ -964,14 +964,26 @@ let deliver_in_3 m now id conn seg flag ack =
 let deliver_in_7 m id conn seg =
   m "deliver-in-7";
   let cb = conn.control_block in
-  if Sequence.equal cb.rcv_nxt seg.Segment.seq then
+  (* RFC 5961 - blind in-window attacks protection:
+     - we reset only if last_ack_sent = seq (delayed ACK, so not rcv_nxt)
+     - otherwise if in window (delayed ACK: we test against last_ack_sent);
+       also take into account a closed window (not covered by RFC)
+  *)
+  if Sequence.equal cb.last_ack_sent seg.Segment.seq then
     (* we rely that dropwithreset does not RST if a RST was received *)
     Error (`Reset (fun () -> "received valid reset"))
-  else
+  else (* we must be in window -- otherwise discard (from FreeBSD) *)
+  if (Sequence.greater_equal seg.seq cb.last_ack_sent &&
+      Sequence.less seg.seq (Sequence.addi cb.last_ack_sent cb.rcv_wnd)) ||
+     (cb.rcv_wnd = 0 && Sequence.equal seg.seq cb.last_ack_sent)
+  then
     Ok (Segment.make_ack cb ~fin:false id)
+  else
+    Error (`Drop (fun () -> "RST out of window, drop"))
 
 let deliver_in_8 m id conn _seg =
   m "deliver-in-8";
+  (* RFC 5961 - we send a challenge ACK *)
   Ok (Segment.make_ack conn.control_block ~fin:false id)
 
 let handle_noconn t now id seg =
@@ -1074,51 +1086,54 @@ let handle_conn t now id conn seg =
       let conn, reply = deliver_in_1 t m now id seg in
       Ok ({ t with connections = CM.add id conn t.connections }, [ reply ])
     | _ ->
-      if not (in_window conn.control_block seg) then
-        if seg.Segment.flag = Some `Rst then
-          Error (`Drop (fun () -> Fmt.str "RST out of window seq %a rcv_nxt %a"
-                           Sequence.pp seg.Segment.seq
-                           Sequence.pp conn.control_block.rcv_nxt))
-        else begin
-          (* RFC9293 3.10.7.4 (Other states, [_]):
+      match seg.Segment.flag with
+      | Some `Rst ->
+        let* seg' = deliver_in_7 m id conn seg in
+        Ok (t, [ seg' ])
+      | (Some `Syn | Some `Fin | None) as f ->
+        if not (in_window conn.control_block seg) then
+          if seg.Segment.flag = Some `Rst then
+            Error (`Drop (fun () -> Fmt.str "RST out of window seq %a rcv_nxt %a"
+                             Sequence.pp seg.Segment.seq
+                             Sequence.pp conn.control_block.rcv_nxt))
+          else begin
+            (* RFC9293 3.10.7.4 (Other states, [_]):
 
-             If an incoming segment is not acceptable, an acknowledgment should
-             be sent in reply (unless the RST bit is set, if so drop the segment
-             and return):
+               If an incoming segment is not acceptable, an acknowledgment should
+               be sent in reply (unless the RST bit is set, if so drop the segment
+               and return):
 
-             <SEQ=SND.NXT><ACK=RCV.NXT><CTL=ACK> *)
-          Log.debug (fun m ->
-              m "%a unacceptable segment seq %a seql %u rcv_nxt %a rcv_wnd %u, acking"
-                Connection.pp id
-                Sequence.pp seg.Segment.seq seg.payload_len
-                Sequence.pp conn.control_block.rcv_nxt
-                conn.control_block.rcv_wnd);
-          let control_block =
-            { conn.control_block with tf_shouldacknow = true } in
-          let conn' = { conn with control_block } in
-          let conn', out = Segment.tcp_output_perhaps now id conn' in
-          Ok (add conn', out)
-        end
-      else
-        (* RFC5961: challenge acks for SYN and (RST where seq != rcv_nxt), keep state *)
-        match seg.Segment.flag, seg.Segment.ack with
-        | Some `Rst, _ ->
-          let* seg' = deliver_in_7 m id conn seg in
-          Ok (t, [ seg' ])
-        | Some `Syn, _ ->
+               <SEQ=SND.NXT><ACK=RCV.NXT><CTL=ACK> *)
+            Log.debug (fun m ->
+                m "%a unacceptable segment seq %a seql %u rcv_nxt %a rcv_wnd %u, acking"
+                  Connection.pp id
+                  Sequence.pp seg.Segment.seq seg.payload_len
+                  Sequence.pp conn.control_block.rcv_nxt
+                  conn.control_block.rcv_wnd);
+            let control_block =
+              { conn.control_block with tf_shouldacknow = true } in
+            let conn' = { conn with control_block } in
+            let conn', out = Segment.tcp_output_perhaps now id conn' in
+            Ok (add conn', out)
+          end
+        else
+          (* RFC5961: challenge acks for SYN and (RST where seq != rcv_nxt), keep state *)
+        if f = Some `Syn then
           let* seg' = deliver_in_8 m id conn seg in
           Ok (t, [ seg' ])
-        | _, None -> Error (`Drop (fun () -> "no ACK"))
-        | f, Some ack ->
-          let* conn', out = deliver_in_3 m now id conn seg f ack in
-          match conn' with
-          | None -> Ok (drop (), [])
-          | Some conn' ->
-            let conn'', out' = match out with
-              | [] -> Segment.tcp_output_perhaps now id conn'
-              | x -> conn', x
-            in
-            Ok (add conn'', out')
+        else (* f = None | Some `Fin *)
+          match seg.Segment.ack with
+          | None -> Error (`Drop (fun () -> "no ACK"))
+          | Some ack ->
+            let* conn', out = deliver_in_3 m now id conn seg f ack in
+            match conn' with
+            | None -> Ok (drop (), [])
+            | Some conn' ->
+              let conn'', out' = match out with
+                | [] -> Segment.tcp_output_perhaps now id conn'
+                | x -> conn', x
+              in
+              Ok (add conn'', out')
   in
   match r with
   | Ok (t, a) -> t, a
