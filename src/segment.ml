@@ -710,7 +710,7 @@ let decode data =
   Ok ({ src_port; dst_port; seq; ack; flag; push; window; options; payload_len; payload },
       checksum)
 
-let decode_and_validate ?checksum:(validate_checksum = true) ~src ~dst data =
+let decode_and_validate ?(validate_checksum = true) ~src ~dst data =
   let* t, pkt_csum = decode data in
   let* () =
     if validate_checksum then begin

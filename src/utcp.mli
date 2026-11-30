@@ -127,7 +127,7 @@ module Segment : sig
       error, also packets to and from the same endpoint (equal IP address and
       equal port). If the result is Ok, it is a segment and the flow.
   *)
-  val decode_and_validate : ?checksum:bool -> src:Ipaddr.t -> dst:Ipaddr.t -> Cstruct.t ->
+  val decode_and_validate : ?validate_checksum:bool -> src:Ipaddr.t -> dst:Ipaddr.t -> Cstruct.t ->
     (t * flow, [ `Msg of string ]) result
 
   (** [length seg] computes the length in bytes of [s]. *)

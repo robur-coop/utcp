@@ -1157,7 +1157,7 @@ let handle_segment t now id seg =
   t', out
 
 let handle_buf ?validate_checksum t now ~src ~dst data =
-  match Segment.decode_and_validate ?checksum:validate_checksum ~src ~dst data with
+  match Segment.decode_and_validate ?validate_checksum ~src ~dst data with
   | Error (`Msg msg) ->
     Log.debug (fun m -> m "dropping invalid segment %s" msg);
     t, [], []
