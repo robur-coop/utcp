@@ -88,7 +88,8 @@ let equal_control_block a b =
 
   (match a.t_rttseg, b.t_rttseg with
    | None, None -> true
-   | Some (ts, seq), Some (ts', seq') -> Mtime.equal ts ts' && Sequence.equal seq seq'
+   | Some (ts, seq), Some (ts', seq') ->
+     Mtime.equal ts ts' && Sequence.equal seq seq'
    | _ -> false) &&
   equal_rttinf a.t_rttinf b.t_rttinf &&
 
@@ -150,7 +151,7 @@ and src_port = 4321
 let quad = Obj.magic (my_ip, listen_port, your_ip, src_port)
 
 (* a TCP stack listening on port 1234 *)
-let () = Mirage_crypto_rng.set_default_generator (Mirage_crypto_rng.create (module Static_rng))
+let () = Mirage_crypto_rng.(set_default_generator (create (module Static_rng)))
 let tcp = State.empty Fun.id ""
 let tcp_listen = State.start_listen tcp listen_port
 
@@ -173,39 +174,47 @@ let test_segs ?(seq = initial_seq) ack payload =
     if l = 0 then "" else "+" ^ string_of_int l ^ " bytes data"
   and payload_len = String.length payload in
   let payload = [ payload ] in
+  let seg = { seg with payload_len ; payload } in
   [
-    "NONE" ^ str, { seg with payload_len ; payload } ;
-    "ACK" ^ str, { seg with ack = Some ack ; payload_len ; payload } ;
-    "SYN" ^ str, { seg with flag = Some `Syn ; payload_len ; payload } ;
-    "RST" ^ str, { seg with flag = Some `Rst ; payload_len ; payload } ;
-    "FIN" ^ str, { seg with flag = Some `Fin ; payload_len ; payload } ;
-    "SYN+ACK" ^ str, { seg with flag = Some `Syn ; ack = Some ack ; payload_len ; payload } ;
-    "RST+ACK" ^ str, { seg with flag = Some `Rst ; ack = Some ack ; payload_len ; payload } ;
-    "FIN+ACK" ^ str,  { seg with flag = Some `Fin ; ack = Some ack ; payload_len ; payload } ;
+    "NONE" ^ str, seg ;
+    "ACK" ^ str, { seg with ack = Some ack } ;
+    "SYN" ^ str, { seg with flag = Some `Syn } ;
+    "RST" ^ str, { seg with flag = Some `Rst } ;
+    "FIN" ^ str, { seg with flag = Some `Fin } ;
+    "SYN+ACK" ^ str, { seg with flag = Some `Syn ; ack = Some ack } ;
+    "RST+ACK" ^ str, { seg with flag = Some `Rst ; ack = Some ack } ;
+    "FIN+ACK" ^ str,  { seg with flag = Some `Fin ; ack = Some ack } ;
   ]
 
 (* 18 segments with 3 different flags set, each with and without ack (so 9), once before, in, and after window *)
 let window_segs ?(seq = initial_seq) ack =
   (* TODO test with delayed ack in mind -- so where last_ack_sent and rcv_nxt is different! *)
+  let seq1 = Sequence.incr seq
+  and seq2 = Sequence.addi seq 70000
+  in
+  let rst = { basic_seg with flag = Some `Rst }
+  and syn = { basic_seg with flag = Some `Syn }
+  and fin = { basic_seg with flag = Some `Fin }
+  in
   [
-    "RST before window", { basic_seg with flag = Some `Rst };
-    "RST+ACK before window", { basic_seg with flag = Some `Rst ; ack = Some ack };
-    "RST in window", { basic_seg with flag = Some `Rst ; seq = Sequence.addi seq 1 };
-    "RST+ACK in window", { basic_seg with flag = Some `Rst ; seq = Sequence.addi seq 1 ; ack = Some ack };
-    "RST after window", { basic_seg with flag = Some `Rst ; seq = Sequence.addi seq 70000 };
-    "RST+ACK after window", { basic_seg with flag = Some `Rst ; seq = Sequence.addi seq 70000 ; ack = Some ack };
-    "SYN before window", { basic_seg with flag = Some `Syn };
-    "SYN+ACK before window", { basic_seg with flag = Some `Syn; ack = Some ack };
-    "SYN in window", { basic_seg with flag = Some `Syn ; seq = Sequence.addi seq 1 };
-    "SYN+ACK in window", { basic_seg with flag = Some `Syn ; seq = Sequence.addi seq 1 ; ack = Some ack };
-    "SYN after window", { basic_seg with flag = Some `Syn ; seq = Sequence.addi seq 70000 };
-    "SYN+ACK after window", { basic_seg with flag = Some `Syn ; seq = Sequence.addi seq 70000 ; ack = Some ack };
-    "FIN before window", { basic_seg with flag = Some `Fin };
-    "FIN+ACK before window", { basic_seg with flag = Some `Fin ; ack = Some ack };
-    "FIN in window", { basic_seg with flag = Some `Fin ; seq = Sequence.addi seq 1 };
-    "FIN+ACK in window", { basic_seg with flag = Some `Fin ; seq = Sequence.addi seq 1 ; ack = Some ack };
-    "FIN after window", { basic_seg with flag = Some `Fin ; seq = Sequence.addi seq 70000 };
-    "FIN+ACK after window", { basic_seg with flag = Some `Fin ; seq = Sequence.addi seq 70000 ; ack = Some ack };
+    "RST before window", rst;
+    "RST+ACK before window", { rst with ack = Some ack };
+    "RST in window", { rst with seq = seq1 };
+    "RST+ACK in window", { rst with seq = seq1 ; ack = Some ack };
+    "RST after window", { rst with seq = seq2 };
+    "RST+ACK after window", { rst with seq = seq2 ; ack = Some ack };
+    "SYN before window", syn;
+    "SYN+ACK before window", { syn with ack = Some ack };
+    "SYN in window", { syn with seq = seq1 };
+    "SYN+ACK in window", { syn with seq = seq1 ; ack = Some ack };
+    "SYN after window", { syn with seq = seq2 };
+    "SYN+ACK after window", { syn with seq = seq2 ; ack = Some ack };
+    "FIN before window", fin;
+    "FIN+ACK before window", { fin with ack = Some ack };
+    "FIN in window", { fin with seq = seq1 };
+    "FIN+ACK in window", { fin with seq = seq1 ; ack = Some ack };
+    "FIN after window", { fin with seq = seq2 };
+    "FIN+ACK after window", { fin with seq = seq2 ; ack = Some ack };
   ]
 
 (* we encode the answers to each of these 8 segments for each state *)
@@ -249,7 +258,9 @@ let no_state_window =
     basic_seg with src_port = listen_port ; dst_port = src_port ;
     flag = Some `Rst ; seq = initial_ack
   } in
-  let rst_ack = { rst with seq = Sequence.zero ; ack = Some (Sequence.addi Sequence.zero 1) } in
+  let rst_ack =
+    { rst with seq = Sequence.zero ; ack = Some (Sequence.of_int32 1l) }
+  in
   [
     (* RST *)
     None; None; None; None; None; None;
@@ -289,8 +300,25 @@ let listen =
   let tcp' =
     let now = Mtime.of_uint64_ns 0L in
     let timer = Subr.start_tt_rexmt now 0 false State.initial_cb.t_rttinf in
-    let cb = { State.initial_cb with snd_una = rng_seq ; snd_max = Sequence.incr rng_seq ; snd_nxt = Sequence.incr rng_seq ; iss = rng_seq ; snd_cwnd = 2144 ; rcv_wnd = 65928 ; rcv_nxt = Sequence.incr initial_seq ; irs = initial_seq ; rcv_adv = Sequence.of_int32 65971l ; last_ack_sent = Sequence.incr initial_seq ; t_advmss = 1460 ; tt_rexmt = timer ; t_rttseg = Some (now, rng_seq) } in
-    let conn = State.conn_state Mtime.min_stamp (fun () -> ()) ~rcvbufsize:65928 ~sndbufsize:33232 Syn_received cb in
+    let cb = { State.initial_cb with
+               snd_una = rng_seq ;
+               snd_max = Sequence.incr rng_seq ;
+               snd_nxt = Sequence.incr rng_seq ;
+               iss = rng_seq ;
+               snd_cwnd = 2144 ;
+               rcv_wnd = 65928 ;
+               rcv_nxt = Sequence.incr initial_seq ;
+               irs = initial_seq ;
+               rcv_adv = Sequence.of_int32 65971l ;
+               last_ack_sent = Sequence.incr initial_seq ;
+               t_advmss = 1460 ;
+               tt_rexmt = timer ;
+               t_rttseg = Some (now, rng_seq) }
+    in
+    let conn =
+      State.conn_state Mtime.min_stamp (fun () -> ()) ~rcvbufsize:65928
+        ~sndbufsize:33232 Syn_received cb
+    in
     { tcp_listen with connections = State.CM.add quad conn tcp_listen.connections }
   in [
     tcp_listen, None ;
@@ -334,18 +362,40 @@ let listen_window =
     let rcv_nxt = Sequence.incr irs in
     let now = Mtime.of_uint64_ns 0L in
     let timer = Subr.start_tt_rexmt now 0 false State.initial_cb.t_rttinf in
-    let cb = { State.initial_cb with snd_una = rng_seq ; snd_max = Sequence.incr rng_seq ; snd_nxt = Sequence.incr rng_seq ; iss = rng_seq ; snd_cwnd = 2144 ; rcv_wnd = 65928 ; rcv_nxt ; irs ; rcv_adv ; last_ack_sent = rcv_nxt ; t_advmss = 1460 ; tt_rexmt = timer ; t_rttseg = Some (now, rng_seq) } in
-    let conn = State.conn_state Mtime.min_stamp (fun () -> ()) ~rcvbufsize:65928 ~sndbufsize:33232 Syn_received cb in
+    let cb = { State.initial_cb with
+               snd_una = rng_seq ;
+               snd_max = Sequence.incr rng_seq ;
+               snd_nxt = Sequence.incr rng_seq ;
+               iss = rng_seq ;
+               snd_cwnd = 2144 ;
+               rcv_wnd = 65928 ;
+               rcv_nxt ;
+               irs ;
+               rcv_adv ;
+               last_ack_sent = rcv_nxt ;
+               t_advmss = 1460 ;
+               tt_rexmt = timer ;
+               t_rttseg = Some (now, rng_seq) }
+    in
+    let conn =
+      State.conn_state Mtime.min_stamp (fun () -> ()) ~rcvbufsize:65928
+        ~sndbufsize:33232 Syn_received cb
+    in
     { tcp_listen with connections = State.CM.add quad conn tcp_listen.connections }
   in
   [ (* RST *)
-    tcp_listen, None; tcp_listen, None; tcp_listen, None; tcp_listen, None; tcp_listen, None; tcp_listen, None;
+    tcp_listen, None; tcp_listen, None;
+    tcp_listen, None; tcp_listen, None;
+    tcp_listen, None; tcp_listen, None;
     (* SYN *)
-    tcp' (Sequence.of_int32 0l) (Sequence.of_int32 65929l), Some { synack with ack = Some (Sequence.of_int32 1l) };
+    tcp' (Sequence.of_int32 0l) (Sequence.of_int32 65929l),
+    Some { synack with ack = Some (Sequence.of_int32 1l) };
     tcp_listen, Some rst;
-    tcp' (Sequence.of_int32 43l) (Sequence.of_int32 65972l), Some { synack with ack = Some (Sequence.of_int32 44l) };
+    tcp' (Sequence.of_int32 43l) (Sequence.of_int32 65972l),
+    Some { synack with ack = Some (Sequence.of_int32 44l) };
     tcp_listen, Some rst;
-    tcp' (Sequence.of_int32 70042l) (Sequence.of_int32 135971l), Some { synack with ack = Some (Sequence.of_int32 70043l) };
+    tcp' (Sequence.of_int32 70042l) (Sequence.of_int32 135971l),
+    Some { synack with ack = Some (Sequence.of_int32 70043l) };
     tcp_listen, Some rst;
     (* FIN *)
     tcp_listen, None; tcp_listen, Some rst;
@@ -366,7 +416,8 @@ let test_listen_window =
 let tcp_syn_sent =
   let tcp', _id, _signal, _out =
     Result.get_ok
-      (User.connect ~src:my_ip ~src_port:listen_port ~dst:your_ip ~dst_port:src_port tcp (Mtime.of_uint64_ns 0L))
+      (User.connect ~src:my_ip ~src_port:listen_port ~dst:your_ip
+         ~dst_port:src_port tcp (Mtime.of_uint64_ns 0L))
   in
   tcp'
 
@@ -374,12 +425,38 @@ let syn_sent_ack_iss, syn_sent_ack_bad =
   let tcp_est =
     let conn = State.CM.find quad tcp_syn_sent.connections in
     let cb = conn.control_block in
-    let rttinf = { cb.t_rttinf with t_rttupdated = 1 ; tf_srtt_valid = true ; t_srtt = 0L ; t_rttvar = 0L ; t_lastrtt = Some 0L; t_lastshift =  Some 0 } in
-    let cb = { cb with snd_una = Sequence.incr cb.snd_una ; snd_wl1 = Sequence.incr initial_seq ; snd_wl2 = Sequence.incr rng_seq ; snd_cwnd = 2144 ; rcv_nxt = Sequence.incr initial_seq ; irs = initial_seq ; rcv_adv = Sequence.of_int32 65578l ; last_ack_sent = Sequence.incr initial_seq ; t_rttseg = None ; tt_conn_est = None ; tt_rexmt = None ; t_rttinf = rttinf } in
-    let conn' = { conn with tcp_state = Established ; control_block = cb ; rcvbufsize = 65928 ; sndbufsize = 33232 } in
+    let rttinf = { cb.t_rttinf with
+                   t_rttupdated = 1 ;
+                   tf_srtt_valid = true ;
+                   t_srtt = 0L ;
+                   t_rttvar = 0L ;
+                   t_lastrtt = Some 0L;
+                   t_lastshift =  Some 0 }
+    in
+    let cb = { cb with
+               snd_una = Sequence.incr cb.snd_una ;
+               snd_wl1 = Sequence.incr initial_seq ;
+               snd_wl2 = Sequence.incr rng_seq ;
+               snd_cwnd = 2144 ;
+               rcv_nxt = Sequence.incr initial_seq ;
+               irs = initial_seq ;
+               rcv_adv = Sequence.of_int32 65578l ;
+               last_ack_sent = Sequence.incr initial_seq ;
+               t_rttseg = None ;
+               tt_conn_est = None ;
+               tt_rexmt = None ;
+               t_rttinf = rttinf }
+    in
+    let conn' = { conn with
+                  tcp_state = Established ;
+                  control_block = cb ;
+                  rcvbufsize = 65928 ;
+                  sndbufsize = 33232 }
+    in
     { tcp_syn_sent with connections = State.CM.add quad conn' tcp_syn_sent.connections }
   and ack = {
-    basic_seg with src_port = listen_port ; dst_port = src_port ;
+    basic_seg with src_port = listen_port ;
+                   dst_port = src_port ;
                    seq = Sequence.incr rng_seq ;
                    ack = Some (Sequence.incr initial_seq) ;
                    flag = None ;
@@ -428,12 +505,38 @@ let syn_sent_window =
     let rcv_nxt = Sequence.incr irs in
     let conn = State.CM.find quad tcp_syn_sent.connections in
     let cb = conn.control_block in
-    let rttinf = { cb.t_rttinf with t_rttupdated = 1 ; tf_srtt_valid = true ; t_srtt = 0L ; t_rttvar = 0L ; t_lastrtt = Some 0L; t_lastshift =  Some 0 } in
-    let cb = { cb with snd_una = Sequence.incr cb.snd_una ; snd_wl1 = rcv_nxt ; snd_wl2 = Sequence.incr rng_seq ; snd_cwnd = 2144 ; rcv_nxt ; irs ; rcv_adv ; last_ack_sent = rcv_nxt ; t_rttseg = None ; tt_conn_est = None ; tt_rexmt = None ; t_rttinf = rttinf } in
-    let conn' = { conn with tcp_state = Established ; control_block = cb ; rcvbufsize = 65928 ; sndbufsize = 33232 } in
+    let rttinf = { cb.t_rttinf with
+                   t_rttupdated = 1 ;
+                   tf_srtt_valid = true ;
+                   t_srtt = 0L ;
+                   t_rttvar = 0L ;
+                   t_lastrtt = Some 0L;
+                   t_lastshift =  Some 0 }
+    in
+    let cb = { cb with
+               snd_una = Sequence.incr cb.snd_una ;
+               snd_wl1 = rcv_nxt ;
+               snd_wl2 = Sequence.incr rng_seq ;
+               snd_cwnd = 2144 ;
+               rcv_nxt ;
+               irs ;
+               rcv_adv ;
+               last_ack_sent = rcv_nxt ;
+               t_rttseg = None ;
+               tt_conn_est = None ;
+               tt_rexmt = None ;
+               t_rttinf = rttinf }
+    in
+    let conn' = { conn with
+                  tcp_state = Established ;
+                  control_block = cb ;
+                  rcvbufsize = 65928 ;
+                  sndbufsize = 33232 }
+    in
     { tcp_syn_sent with connections = State.CM.add quad conn' tcp_syn_sent.connections }
   and ack = {
-    basic_seg with src_port = listen_port ; dst_port = src_port ;
+    basic_seg with src_port = listen_port ;
+                   dst_port = src_port ;
                    seq = Sequence.incr rng_seq ;
                    ack = Some (Sequence.incr initial_seq) ;
                    flag = None ;
@@ -444,9 +547,15 @@ let syn_sent_window =
     tcp_syn_sent, None; tcp, None;
     tcp_syn_sent, None; tcp, None;
     (* SYN *)
-    tcp_syn_sent, None; tcp_est Sequence.zero (Sequence.of_int32 65536l), Some { ack with ack = Some (Sequence.of_int32 1l) };
-    tcp_syn_sent, None; tcp_est (Sequence.of_int32 43l) (Sequence.of_int32 65579l), Some { ack with ack = Some (Sequence.of_int32 44l) };
-    tcp_syn_sent, None; tcp_est (Sequence.of_int32 70042l) (Sequence.of_int32 135578l), Some { ack with ack = Some (Sequence.of_int32 70043l) };
+    tcp_syn_sent, None;
+    tcp_est Sequence.zero (Sequence.of_int32 65536l),
+    Some { ack with ack = Some (Sequence.of_int32 1l) };
+    tcp_syn_sent, None;
+    tcp_est (Sequence.of_int32 43l) (Sequence.of_int32 65579l),
+    Some { ack with ack = Some (Sequence.of_int32 44l) };
+    tcp_syn_sent, None;
+    tcp_est (Sequence.of_int32 70042l) (Sequence.of_int32 135578l),
+    Some { ack with ack = Some (Sequence.of_int32 70043l) };
     (* FIN *)
     tcp_syn_sent, None; tcp_syn_sent, None;
     tcp_syn_sent, None; tcp_syn_sent, None;
@@ -477,7 +586,11 @@ let syn_received =
   let tcp' =
     let conn = State.CM.find quad tcp_syn_rcvd.connections in
     let cb = conn.control_block in
-    let cb = { cb with snd_una = Sequence.incr cb.snd_una ; snd_wl1 = initial_seq ; snd_wl2 = Sequence.incr rng_seq } in
+    let cb = { cb with
+               snd_una = Sequence.incr cb.snd_una ;
+               snd_wl1 = initial_seq ;
+               snd_wl2 = Sequence.incr rng_seq }
+    in
     let conn' = { conn with tcp_state = Established ; control_block = cb } in
     { tcp_syn_rcvd with connections = State.CM.add quad conn' tcp_syn_rcvd.connections }
   in
@@ -510,11 +623,17 @@ let test_syn_rcvd =
 
 let syn_rcvd_window = [
   (* RST *)
-  tcp_syn_rcvd, None; tcp_syn_rcvd, None; tcp_syn_rcvd, None; tcp_syn_rcvd, None; tcp_syn_rcvd, None; tcp_syn_rcvd, None;
+  tcp_syn_rcvd, None; tcp_syn_rcvd, None;
+  tcp_syn_rcvd, None; tcp_syn_rcvd, None;
+  tcp_syn_rcvd, None; tcp_syn_rcvd, None;
   (* SYN *)
-  tcp_syn_rcvd, None; tcp_syn_rcvd, None; tcp_syn_rcvd, None; tcp_syn_rcvd, None; tcp_syn_rcvd, None; tcp_syn_rcvd, None;
+  tcp_syn_rcvd, None; tcp_syn_rcvd, None;
+  tcp_syn_rcvd, None; tcp_syn_rcvd, None;
+  tcp_syn_rcvd, None; tcp_syn_rcvd, None;
   (* FIN *)
-  tcp_syn_rcvd, None; tcp_syn_rcvd, None; tcp_syn_rcvd, None; tcp_syn_rcvd, None; tcp_syn_rcvd, None; tcp_syn_rcvd, None;
+  tcp_syn_rcvd, None; tcp_syn_rcvd, None;
+  tcp_syn_rcvd, None; tcp_syn_rcvd, None;
+  tcp_syn_rcvd, None; tcp_syn_rcvd, None;
 ]
 
 let test_syn_rcvd_window =
@@ -531,12 +650,10 @@ let test_syn_rcvd_window =
 let to_established ~now =
   let tcp = State.start_listen tcp listen_port in
   let syn = { basic_seg with flag = Some `Syn ; seq = initial_seq } in
-  (* SYN ([out] should be SYN+ACK) *)
   let tcp, _ = Input.handle_segment tcp now quad syn in
   let ack = { basic_seg with seq = Sequence.incr initial_seq ;
                              ack = Some (Sequence.incr rng_seq) ;
                              window = 1 lsl 16 - 1 } in
-  (* ACK (we should be in the [Established] mode) *)
   let tcp, _ = Input.handle_segment tcp now quad ack in
   tcp
 
@@ -545,31 +662,54 @@ let test_established =
   let cw (tcp : 'a State.t) len =
     let conn = State.CM.find quad tcp.connections in
     let cb = conn.control_block in
-    let cb = { cb with rcv_wnd = cb.rcv_wnd - 1 - len ; rcv_nxt = Sequence.addi cb.rcv_nxt (1 + len) ; last_ack_sent = Sequence.addi cb.last_ack_sent (1 + len) } in
-    let conn' = { conn with tcp_state = Close_wait ; cantrcvmore = true ; control_block = cb ; rcvq = Rope.of_string (String.make len '\000') } in
+    let cb = { cb with
+               rcv_wnd = cb.rcv_wnd - 1 - len ;
+               rcv_nxt = Sequence.addi cb.rcv_nxt (1 + len) ;
+               last_ack_sent = Sequence.addi cb.last_ack_sent (1 + len) }
+    in
+    let conn' = { conn with
+                  tcp_state = Close_wait ;
+                  cantrcvmore = true ;
+                  control_block = cb ;
+                  rcvq = Rope.of_string (String.make len '\000') }
+    in
     { tcp with connections = State.CM.add quad conn' tcp.connections }
   in
   let tcp_with_p tcp len =
     let conn = State.CM.find quad tcp.State.connections in
     let cb = conn.control_block in
     let tt_delack =
-      if len = 0 then None else Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_ms 100))
+      if len = 0 then
+        None
+      else
+        Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_ms 100))
     in
-    let cb = { cb with rcv_nxt = Sequence.addi cb.rcv_nxt len ; rcv_wnd = cb.rcv_wnd - len ; tt_delack } in
+    let cb = { cb with
+               rcv_nxt = Sequence.addi cb.rcv_nxt len ;
+               rcv_wnd = cb.rcv_wnd - len ;
+               tt_delack }
+    in
     let rcvq = Rope.of_string (String.make len '\000') in
     let conn' = { conn with control_block = cb; rcvq } in
     { tcp with connections = State.CM.add quad conn' tcp.connections }
   in
   let states tcp plen =
+    let reply = { basic_seg with
+                  src_port = listen_port ;
+                  dst_port = src_port ;
+                  seq = Sequence.incr rng_seq ;
+                  ack = Some (Sequence.incr initial_seq);
+                  window = 65535 }
+    in
     [
       tcp, None ;
       tcp_with_p tcp plen, None ;
-      tcp, Some { basic_seg with src_port = listen_port ; dst_port = src_port ; seq = Sequence.incr rng_seq ; ack = Some (Sequence.incr initial_seq); window = 65535 };
+      tcp, Some reply ;
       tcp_listen, None ;
       tcp (* TODO wrong! close_wait *), None ;
-      tcp, Some { basic_seg with src_port = listen_port ; dst_port = src_port ; seq = Sequence.incr rng_seq ; ack = Some (Sequence.incr initial_seq); window = 65535 } ;
+      tcp, Some reply ;
       tcp_listen, None ;
-      cw tcp plen, Some { basic_seg with src_port = listen_port ; dst_port = src_port ; seq = Sequence.incr rng_seq ; ack = Some (Sequence.addi initial_seq (2 + plen)); window = 65535 } ;
+      cw tcp plen, Some { reply with ack = Some (Sequence.addi initial_seq (2 + plen)) } ;
     ]
   in
   let no_payload =
@@ -596,7 +736,14 @@ let test_established =
 
 let test_established_window =
   let est = to_established ~now:(Mtime.of_uint64_ns 0L) in
-  let seg = { basic_seg with src_port = listen_port ; dst_port = src_port ; window = 65535 } in
+  let seg = { basic_seg with
+              src_port = listen_port ;
+              dst_port = src_port ;
+              window = 65535 ;
+              ack = Some (Sequence.incr initial_seq) ;
+              seq = Sequence.incr rng_seq
+            }
+  in
   let states tcp =
     let tcp' =
       let conn = State.CM.find quad tcp.State.connections in
@@ -607,26 +754,17 @@ let test_established_window =
     in
     [
       (* RST *)
-      tcp, None ;
-      tcp, None ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
-      tcp, None ;
-      tcp, None ;
+      tcp, None ; tcp, None ;
+      tcp, Some seg ; tcp, Some seg ;
+      tcp, None ; tcp, None ;
       (* SYN *)
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
+      tcp, Some seg ; tcp, Some seg ;
+      tcp, Some seg ; tcp, Some seg ;
+      tcp, Some seg ; tcp, Some seg ;
       (* FIN *)
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
-      tcp, None ;
-      tcp', Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
+      tcp, Some seg ; tcp, Some seg ;
+      tcp, None ; tcp', Some seg ;
+      tcp, Some seg ; tcp, Some seg ;
     ]
   in
   List.map2 (fun (name, seg) (cnt, tcp, reply) ->
@@ -651,28 +789,66 @@ let test_fin_wait_1 =
     let fw2 =
       let conn = State.CM.find quad tcp.State.connections in
       let cb = conn.control_block in
-      let rttinf = { cb.t_rttinf with t_rttupdated = 1 ; tf_srtt_valid = true ; t_srtt = 0L ; t_rttvar = 0L ; t_lastrtt = Some 0L; t_lastshift =  Some 0 } in
-      let cb = { cb with snd_una = Sequence.incr cb.snd_una ; snd_wl2 = Sequence.incr cb.snd_wl2 ; snd_wnd = 0 ; snd_cwnd = 2680 ; tt_rexmt = None ; tt_fin_wait_2 = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 600)) ; t_rttinf = rttinf ; t_rttseg = None } in
+      let t_rttinf = { cb.t_rttinf with
+                     t_rttupdated = 1 ;
+                     tf_srtt_valid = true ;
+                     t_srtt = 0L ;
+                     t_rttvar = 0L ;
+                     t_lastrtt = Some 0L;
+                     t_lastshift =  Some 0 }
+      in
+      let cb = { cb with
+                 snd_una = Sequence.incr cb.snd_una ;
+                 snd_wl2 = Sequence.incr cb.snd_wl2 ;
+                 snd_wnd = 0 ;
+                 snd_cwnd = 2680 ;
+                 tt_rexmt = None ;
+                 tt_fin_wait_2 = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 600)) ;
+                 t_rttinf ;
+                 t_rttseg = None }
+      in
       let conn' = { conn with control_block = cb ; tcp_state = Fin_wait_2 } in
       { tcp with connections = State.CM.add quad conn' tcp.connections }
     in
     let time_wait =
       let conn = State.CM.find quad tcp.State.connections in
       let cb = conn.control_block in
-      let rttinf = { cb.t_rttinf with t_rttupdated = 1 ; tf_srtt_valid = true ; t_srtt = 0L ; t_rttvar = 0L ; t_lastrtt = Some 0L; t_lastshift =  Some 0 } in
-      let cb = { cb with snd_una = Sequence.incr cb.snd_una ; snd_wl2 = Sequence.incr cb.snd_wl2 ; snd_wnd = 0 ; snd_cwnd = 2680 ; rcv_nxt = Sequence.incr cb.rcv_nxt ; rcv_wnd = cb.rcv_wnd - 1 ; last_ack_sent = Sequence.incr cb.last_ack_sent ; tt_rexmt = None ; tt_2msl = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60)) ; t_rttinf = rttinf ; t_rttseg = None } in
+      let rttinf = { cb.t_rttinf with
+                     t_rttupdated = 1 ;
+                     tf_srtt_valid = true ;
+                     t_srtt = 0L ;
+                     t_rttvar = 0L ;
+                     t_lastrtt = Some 0L ;
+                     t_lastshift =  Some 0 }
+      in
+      let cb = { cb with
+                 snd_una = Sequence.incr cb.snd_una ;
+                 snd_wl2 = Sequence.incr cb.snd_wl2 ;
+                 snd_wnd = 0 ;
+                 snd_cwnd = 2680 ;
+                 rcv_nxt = Sequence.incr cb.rcv_nxt ;
+                 rcv_wnd = cb.rcv_wnd - 1 ;
+                 last_ack_sent = Sequence.incr cb.last_ack_sent ;
+                 tt_rexmt = None ;
+                 tt_2msl = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60)) ;
+                 t_rttinf = rttinf ;
+                 t_rttseg = None }
+      in
       let conn' = { conn with control_block = cb ; tcp_state = Time_wait } in
       { tcp with connections = State.CM.add quad conn' tcp.connections }
+    in
+    let ch_ack =
+      { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.incr initial_seq) }
     in
     [
       tcp, None ;
       fw2, None ;
-      tcp, Some { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.incr initial_seq) } ;
+      tcp, Some ch_ack ;
       tcp_listen, None ;
       tcp (* TODO: should be closing! *), None ;
-      tcp, Some { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.incr initial_seq) } ;
+      tcp, Some ch_ack ;
       tcp_listen, None ;
-      time_wait, Some { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.addi initial_seq 2) } ;
+      time_wait, Some { ch_ack with ack = Some (Sequence.addi initial_seq 2) } ;
     ]
   in
   List.map2 (fun (name, seg) (cnt, tcp, reply) ->
@@ -691,33 +867,45 @@ let test_fin_wait_1_window =
     let tcp' =
       let conn = State.CM.find quad tcp.State.connections in
       let cb = conn.control_block in
-      let rttinf = { cb.t_rttinf with t_rttupdated = 1 ; tf_srtt_valid = true ; t_srtt = 0L ; t_rttvar = 0L ; t_lastrtt = Some 0L; t_lastshift =  Some 0 } in
-      let cb = { cb with snd_una = Sequence.incr cb.snd_una ; snd_wnd = 0 ; snd_wl1 = Sequence.incr cb.snd_wl1 ; snd_wl2 = Sequence.incr cb.snd_wl2 ; snd_cwnd = 2680 ; tt_rexmt = None ; tt_fin_wait_2 = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 600)) ; t_rttinf = rttinf ; t_rttseg = None } in
+      let rttinf = { cb.t_rttinf with
+                     t_rttupdated = 1 ;
+                     tf_srtt_valid = true ;
+                     t_srtt = 0L ;
+                     t_rttvar = 0L ;
+                     t_lastrtt = Some 0L ;
+                     t_lastshift =  Some 0 }
+      in
+      let cb = { cb with
+                 snd_una = Sequence.incr cb.snd_una ;
+                 snd_wnd = 0 ;
+                 snd_wl1 = Sequence.incr cb.snd_wl1 ;
+                 snd_wl2 = Sequence.incr cb.snd_wl2 ;
+                 snd_cwnd = 2680 ;
+                 tt_rexmt = None ;
+                 tt_fin_wait_2 = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 600)) ;
+                 t_rttinf = rttinf ;
+                 t_rttseg = None }
+      in
       let conn' = { conn with control_block = cb ; tcp_state = Fin_wait_2 } in
       { tcp with connections = State.CM.add quad conn' tcp.connections }
     in
+    let ch_ack =
+      { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 }
+    in
+    let fin = { ch_ack with flag = Some `Fin ; seq = Sequence.incr rng_seq } in
     [
       (* RST *)
-      tcp, None ;
-      tcp, None ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, None ;
-      tcp, None ;
+      tcp, None ; tcp, None ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
+      tcp, None ; tcp, None ;
       (* SYN *)
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
+      tcp, Some fin ; tcp, Some fin ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
+      tcp, Some fin ; tcp, Some fin ;
       (* FIN *)
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
-      tcp, None ;
-      tcp', Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.incr initial_seq) ; seq = Sequence.incr rng_seq } ;
+      tcp, Some fin ; tcp, Some fin ;
+      tcp, None ; tcp', Some ch_ack ;
+      tcp, Some fin ; tcp, Some fin
     ]
   in
   List.map2 (fun (name, seg) (cnt, tcp, reply) ->
@@ -742,20 +930,41 @@ let test_fin_wait_2 =
     let time_wait =
       let conn = State.CM.find quad tcp.State.connections in
       let cb = conn.control_block in
-      let rttinf = { cb.t_rttinf with t_rttupdated = 1 ; tf_srtt_valid = true ; t_srtt = 0L ; t_rttvar = 0L ; t_lastrtt = Some 0L; t_lastshift =  Some 0 } in
-      let cb = { cb with snd_wnd = 0 ; snd_cwnd = 2680 ; rcv_nxt = Sequence.incr cb.rcv_nxt ; rcv_wnd = cb.rcv_wnd - 1 ; last_ack_sent = Sequence.incr cb.last_ack_sent ; tt_rexmt = None ; tt_2msl = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60)) ; tt_fin_wait_2 = None ; t_rttinf = rttinf ; t_rttseg = None } in
+      let rttinf = { cb.t_rttinf with
+                     t_rttupdated = 1 ;
+                     tf_srtt_valid = true ;
+                     t_srtt = 0L ;
+                     t_rttvar = 0L ;
+                     t_lastrtt = Some 0L;
+                     t_lastshift =  Some 0 }
+      in
+      let cb = { cb with
+                 snd_wnd = 0 ;
+                 snd_cwnd = 2680 ;
+                 rcv_nxt = Sequence.incr cb.rcv_nxt ;
+                 rcv_wnd = cb.rcv_wnd - 1 ;
+                 last_ack_sent = Sequence.incr cb.last_ack_sent ;
+                 tt_rexmt = None ;
+                 tt_2msl = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60)) ;
+                 tt_fin_wait_2 = None ;
+                 t_rttinf = rttinf ;
+                 t_rttseg = None }
+      in
       let conn' = { conn with control_block = cb ; tcp_state = Time_wait } in
       { tcp with connections = State.CM.add quad conn' tcp.connections }
+    in
+    let ch_ack =
+      { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.incr initial_seq) }
     in
     [
       tcp, None ;
       tcp, None ;
-      tcp, Some { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.incr initial_seq) } ;
+      tcp, Some ch_ack ;
       tcp_listen, None ;
       tcp (* TODO: should be time_wait! *), None ;
-      tcp, Some { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.incr initial_seq) } ;
+      tcp, Some ch_ack ;
       tcp_listen, None ;
-      time_wait, Some { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.addi initial_seq 2) } ;
+      time_wait, Some { ch_ack with ack = Some (Sequence.addi initial_seq 2) } ;
     ]
   in
   List.map2 (fun (name, seg) (cnt, tcp, reply) ->
@@ -778,28 +987,22 @@ let test_fin_wait_2_window =
       let conn' = { conn with control_block = cb } in
       { tcp with connections = State.CM.add quad conn' tcp.connections }
     in
+    let ch_ack =
+      { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 }
+    in
     [
       (* RST *)
-      tcp, None ;
-      tcp, None ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, None ;
-      tcp, None ;
+      tcp, None ; tcp, None ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
+      tcp, None ; tcp, None ;
       (* SYN *)
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
       (* FIN *)
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, None ;
-      tcp', Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 } ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
+      tcp, None ; tcp', Some ch_ack ;
+      tcp, Some ch_ack ; tcp, Some ch_ack
     ]
   in
   List.map2 (fun (name, seg) (cnt, tcp, reply) ->
@@ -813,7 +1016,11 @@ let test_fin_wait_2_window =
 
 let to_time_wait ~now =
   let fw1 = to_fin_wait_1 ~now in
-  let seg = { basic_seg with flag = Some `Fin ; seq = Sequence.incr initial_seq ; ack = Some (Sequence.addi rng_seq 2) } in
+  let seg = { basic_seg with
+              flag = Some `Fin ;
+              seq = Sequence.incr initial_seq ;
+              ack = Some (Sequence.addi rng_seq 2) }
+  in
   let tw, _ = Input.handle_segment fw1 (Mtime.of_uint64_ns 0L) quad seg in
   tw
 
@@ -828,13 +1035,16 @@ let test_time_wait =
       let conn' = { conn with control_block = cb } in
       { tcp with connections = State.CM.add quad conn' tcp.connections }
     in
+    let ch_ack =
+      { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.addi initial_seq 2) }
+    in
     [
       tcp, None ;
       tcp', None ;
-      tcp, Some { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.addi initial_seq 2) } ;
+      tcp, Some ch_ack ;
       tcp_listen, None ;
       tcp, None ;
-      tcp, Some { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.addi initial_seq 2) } ;
+      tcp, Some ch_ack ;
       tcp_listen, None ;
       tcp', None ;
     ]
@@ -862,41 +1072,75 @@ let test_time_wait_window =
     let syn_r =
       let conn = State.CM.find quad tcp.State.connections in
       let cb = conn.control_block in
-      let rttinf = { cb.t_rttinf with t_rttupdated = 0 ; tf_srtt_valid = false ; t_srtt = Duration.of_sec 3 ; t_rttvar = 0L ; t_lastrtt = None ; t_lastshift = None } in
+      let rttinf = { cb.t_rttinf with
+                     t_rttupdated = 0 ;
+                     tf_srtt_valid = false ;
+                     t_srtt = Duration.of_sec 3 ;
+                     t_rttvar = 0L ;
+                     t_lastrtt = None ;
+                     t_lastshift = None }
+      in
       let timer = Subr.start_tt_rexmt (Mtime.of_uint64_ns 0L) 0 false State.initial_cb.t_rttinf in
-      let cb = { cb with snd_una = rng_seq ; snd_max = Sequence.incr rng_seq ; snd_nxt = Sequence.incr rng_seq ; snd_wl1 = Sequence.zero ; snd_wl2 = Sequence.zero ; snd_cwnd = 2144 ; rcv_wnd = cb.rcv_wnd + 1 ; rcv_nxt = Sequence.addi cb.rcv_nxt 2 ; irs = Sequence.addi initial_seq 3 ; rcv_adv = Sequence.addi cb.rcv_adv 3 ; last_ack_sent = Sequence.addi cb.last_ack_sent 2 ; tt_rexmt = timer ; tt_2msl = None ; t_rttseg = Some (Mtime.of_uint64_ns 0L, rng_seq) ; t_rttinf = rttinf } in
-      let conn' = { conn with control_block = cb ; tcp_state = Syn_received ; cantrcvmore = false ; cantsndmore = false } in
+      let cb = { cb with
+                 snd_una = rng_seq ;
+                 snd_max = Sequence.incr rng_seq ;
+                 snd_nxt = Sequence.incr rng_seq ;
+                 snd_wl1 = Sequence.zero ;
+                 snd_wl2 = Sequence.zero ;
+                 snd_cwnd = 2144 ;
+                 rcv_wnd = cb.rcv_wnd + 1 ;
+                 rcv_nxt = Sequence.addi cb.rcv_nxt 2 ;
+                 irs = Sequence.addi initial_seq 3 ;
+                 rcv_adv = Sequence.addi cb.rcv_adv 3 ;
+                 last_ack_sent = Sequence.addi cb.last_ack_sent 2 ;
+                 tt_rexmt = timer ;
+                 tt_2msl = None ;
+                 t_rttseg = Some (Mtime.of_uint64_ns 0L, rng_seq) ;
+                 t_rttinf = rttinf }
+      in
+      let conn' = { conn with
+                    control_block = cb ;
+                    tcp_state = Syn_received ;
+                    cantrcvmore = false ;
+                    cantsndmore = false }
+      in
       { tcp with connections = State.CM.add quad conn' tcp.connections }
     in
     let syn_r' =
       let conn = State.CM.find quad syn_r.State.connections in
       let cb = conn.control_block in
-      let cb = { cb with rcv_nxt = Sequence.of_int32 70045l ; irs = Sequence.of_int32 70044l ; rcv_adv = Sequence.of_int32 135973l ; last_ack_sent = Sequence.of_int32 70045l } in
-      let conn' = { conn with control_block = cb ; tcp_state = Syn_received ; cantrcvmore = false ; cantsndmore = false } in
+      let cb = { cb with
+                 rcv_nxt = Sequence.of_int32 70045l ;
+                 irs = Sequence.of_int32 70044l ;
+                 rcv_adv = Sequence.of_int32 135973l ;
+                 last_ack_sent = Sequence.of_int32 70045l }
+      in
+      let conn' = { conn with
+                    control_block = cb ;
+                    tcp_state = Syn_received ;
+                    cantrcvmore = false ;
+                    cantsndmore = false }
+      in
       { tcp with connections = State.CM.add quad conn' tcp.connections }
+    in
+    let ch_ack =
+      { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 }
     in
     [
       (* RST *)
-      tcp, None ;
-      tcp, None ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, None ;
-      tcp, None ;
+      tcp, None ; tcp, None ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
+      tcp, None ; tcp, None ;
       (* SYN *)
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
       syn_r, Some { seg with flag = Some `Syn ; ack = Some (Sequence.addi initial_seq 4) ; seq = rng_seq ; options = [ MaximumSegmentSize 1460 ] } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
+      tcp, Some ch_ack ;
       syn_r', Some { seg with flag = Some `Syn ; ack = Some (Sequence.of_int32 70045l) ; seq = rng_seq ; options = [ MaximumSegmentSize 1460 ] } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
+      tcp, Some ch_ack ;
       (* FIN *)
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, None ;
-      tcp', None ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
+      tcp, None ; tcp', None ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
     ]
   in
   List.map2 (fun (name, seg) (cnt, tcp, reply) ->
@@ -910,7 +1154,11 @@ let test_time_wait_window =
 
 let to_close_wait ~now =
   let est = to_established ~now in
-  let seg = { basic_seg with flag = Some `Fin ; seq = Sequence.incr initial_seq ; ack = Some (Sequence.incr rng_seq) } in
+  let seg = { basic_seg with
+              flag = Some `Fin ;
+              seq = Sequence.incr initial_seq ;
+              ack = Some (Sequence.incr rng_seq) }
+  in
   let cw, _ = Input.handle_segment est (Mtime.of_uint64_ns 0L) quad seg in
   cw
 
@@ -921,26 +1169,39 @@ let test_close_wait =
     let tcp' =
       let conn = State.CM.find quad tcp.State.connections in
       let cb = conn.control_block in
-      let cb = { cb with snd_wl1 = Sequence.incr cb.snd_wl1 ; rcv_wnd = cb.rcv_wnd + 1 ; snd_wnd = 0 } in
+      let cb = { cb with
+                 snd_wl1 = Sequence.incr cb.snd_wl1 ;
+                 rcv_wnd = cb.rcv_wnd + 1 ;
+                 snd_wnd = 0 }
+      in
       let conn' = { conn with control_block = cb } in
       { tcp with connections = State.CM.add quad conn' tcp.connections }
     in
     let tcp'' =
       let conn = State.CM.find quad tcp.State.connections in
       let cb = conn.control_block in
-      let cb = { cb with snd_wl1 = Sequence.incr cb.snd_wl1 ; rcv_wnd = cb.rcv_wnd - 1 ; snd_wnd = 0 ; rcv_nxt = Sequence.incr cb.rcv_nxt ; last_ack_sent = Sequence.incr cb.last_ack_sent } in
+      let cb = { cb with
+                 snd_wl1 = Sequence.incr cb.snd_wl1 ;
+                 rcv_wnd = cb.rcv_wnd - 1 ;
+                 snd_wnd = 0 ;
+                 rcv_nxt = Sequence.incr cb.rcv_nxt ;
+                 last_ack_sent = Sequence.incr cb.last_ack_sent }
+      in
       let conn' = { conn with control_block = cb } in
       { tcp with connections = State.CM.add quad conn' tcp.connections }
+    in
+    let ch_ack =
+      { seg with seq = Sequence.addi rng_seq 1 ; ack = Some (Sequence.addi initial_seq 2) }
     in
     [
       tcp, None ;
       tcp', None ;
-      tcp, Some { seg with seq = Sequence.addi rng_seq 1 ; ack = Some (Sequence.addi initial_seq 2) } ;
+      tcp, Some ch_ack ;
       tcp_listen, None ;
       tcp, None ;
-      tcp, Some { seg with seq = Sequence.addi rng_seq 1 ; ack = Some (Sequence.addi initial_seq 2) } ;
+      tcp, Some ch_ack ;
       tcp_listen, None ;
-      tcp'', Some { seg with seq = Sequence.addi rng_seq 1 ; ack = Some (Sequence.addi initial_seq 3) } ;
+      tcp'', Some { ch_ack with ack = Some (Sequence.addi initial_seq 3) } ;
     ]
   in
   List.map2 (fun (name, seg) (cnt, tcp, reply) ->
@@ -963,28 +1224,22 @@ let test_close_wait_window =
       let conn' = { conn with control_block = cb } in
       { tcp with connections = State.CM.add quad conn' tcp.connections }
     in
+    let ch_ack =
+      { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 }
+    in
     [
       (* RST *)
-      tcp, None ;
-      tcp, None ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, None ;
-      tcp, None ;
+      tcp, None ; tcp, None ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
+      tcp, None ; tcp, None ;
       (* SYN *)
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
       (* FIN *)
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, None ;
-      tcp', Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
+      tcp, None ; tcp', Some ch_ack ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
     ]
   in
   List.map2 (fun (name, seg) (cnt, tcp, reply) ->
@@ -1006,13 +1261,16 @@ let test_last_ack =
   let la = to_last_ack ~now:(Mtime.of_uint64_ns 0L) in
   let seg = { basic_seg with src_port = listen_port ; dst_port = src_port ; window = 65535 } in
   let states tcp =
+    let ch_ack =
+      { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.addi initial_seq 2) }
+    in
     [
       tcp, None ;
       tcp_listen, None ;
-      tcp, Some { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.addi initial_seq 2) } ;
+      tcp, Some ch_ack ;
       tcp_listen, None ;
       tcp, None ;
-      tcp, Some { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.addi initial_seq 2) } ;
+      tcp, Some ch_ack ;
       tcp_listen, None ;
       tcp_listen, None ;
     ]
@@ -1030,28 +1288,23 @@ let test_last_ack_window =
   let la = to_last_ack ~now:(Mtime.of_uint64_ns 0L) in
   let seg = { basic_seg with src_port = listen_port ; dst_port = src_port ; window = 65535 } in
   let states tcp =
+    let ch_ack =
+      { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 }
+    in
+    let fin = { ch_ack with flag = Some `Fin ; seq = Sequence.addi rng_seq 1 } in
     [
       (* RST *)
-      tcp, None ;
-      tcp, None ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, None ;
-      tcp, None ;
+      tcp, None ; tcp, None ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
+      tcp, None ; tcp, None ;
       (* SYN *)
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
+      tcp, Some fin ; tcp, Some fin ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
+      tcp, Some fin ; tcp, Some fin ;
       (* FIN *)
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, None ;
-      tcp_listen, None ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
+      tcp, Some fin ; tcp, Some fin ;
+      tcp, None ; tcp_listen, None ;
+      tcp, Some fin ; tcp, Some fin ;
     ]
   in
   List.map2 (fun (name, seg) (cnt, tcp, reply) ->
@@ -1065,7 +1318,11 @@ let test_last_ack_window =
 
 let to_closing ~now =
   let fw1 = to_fin_wait_1 ~now in
-  let seg = { basic_seg with flag = Some `Fin ; seq = Sequence.incr initial_seq ; ack = Some rng_seq } in
+  let seg = { basic_seg with
+              flag = Some `Fin ;
+              seq = Sequence.incr initial_seq ;
+              ack = Some rng_seq }
+  in
   let c, _ = Input.handle_segment fw1 (Mtime.of_uint64_ns 0L) quad seg in
   c
 
@@ -1076,18 +1333,39 @@ let test_closing =
     let tw =
       let conn = State.CM.find quad tcp.State.connections in
       let cb = conn.control_block in
-      let rttinf = { cb.t_rttinf with t_rttupdated = 1 ; tf_srtt_valid = true ; t_srtt = 0L ; t_rttvar = 0L ; t_lastrtt = Some 0L; t_lastshift =  Some 0 } in
-      let cb = { cb with snd_una = Sequence.incr cb.snd_una ; snd_wl1 = Sequence.incr cb.snd_wl1 ; snd_wl2 = Sequence.incr cb.snd_wl2 ; rcv_wnd = cb.rcv_wnd + 1 ; snd_wnd = 0 ; snd_cwnd = 2680 ; tt_rexmt = None ; tt_2msl = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60)) ; t_rttinf = rttinf ; t_rttseg = None } in
+      let rttinf = { cb.t_rttinf with
+                     t_rttupdated = 1 ;
+                     tf_srtt_valid = true ;
+                     t_srtt = 0L ;
+                     t_rttvar = 0L ;
+                     t_lastrtt = Some 0L ;
+                     t_lastshift = Some 0 }
+      in
+      let cb = { cb with
+                 snd_una = Sequence.incr cb.snd_una ;
+                 snd_wl1 = Sequence.incr cb.snd_wl1 ;
+                 snd_wl2 = Sequence.incr cb.snd_wl2 ;
+                 rcv_wnd = cb.rcv_wnd + 1 ;
+                 snd_wnd = 0 ;
+                 snd_cwnd = 2680 ;
+                 tt_rexmt = None ;
+                 tt_2msl = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60)) ;
+                 t_rttinf = rttinf ;
+                 t_rttseg = None }
+      in
       let conn' = { conn with control_block = cb ; tcp_state = Time_wait } in
       { tcp with connections = State.CM.add quad conn' tcp.connections }
+    in
+    let ch_ack =
+      { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.addi initial_seq 2) }
     in
     [
       tcp, None ;
       tw, None ;
-      tcp, Some { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.addi initial_seq 2) } ;
+      tcp, Some ch_ack ;
       tcp_listen, None ;
       tcp, None ;
-      tcp, Some { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.addi initial_seq 2) } ;
+      tcp, Some ch_ack ;
       tcp_listen, None ;
       tw, None ;
     ]
@@ -1108,33 +1386,46 @@ let test_closing_window =
     let tw =
       let conn = State.CM.find quad tcp.State.connections in
       let cb = conn.control_block in
-      let rttinf = { cb.t_rttinf with t_rttupdated = 1 ; tf_srtt_valid = true ; t_srtt = 0L ; t_rttvar = 0L ; t_lastrtt = Some 0L; t_lastshift =  Some 0 } in
-      let cb = { cb with snd_una = Sequence.incr cb.snd_una ; snd_wl1 = Sequence.addi cb.snd_wl1 2 ; snd_wl2 = Sequence.incr cb.snd_wl2 ; rcv_wnd = cb.rcv_wnd + 1 ; snd_wnd = 0 ; snd_cwnd = 2680 ; tt_rexmt = None ; tt_2msl = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60)) ; t_rttinf = rttinf ; t_rttseg = None } in
+      let rttinf = { cb.t_rttinf with
+                     t_rttupdated = 1 ;
+                     tf_srtt_valid = true ;
+                     t_srtt = 0L ;
+                     t_rttvar = 0L ;
+                     t_lastrtt = Some 0L ;
+                     t_lastshift = Some 0 }
+      in
+      let cb = { cb with
+                 snd_una = Sequence.incr cb.snd_una ;
+                 snd_wl1 = Sequence.addi cb.snd_wl1 2 ;
+                 snd_wl2 = Sequence.incr cb.snd_wl2 ;
+                 rcv_wnd = cb.rcv_wnd + 1 ;
+                 snd_wnd = 0 ;
+                 snd_cwnd = 2680 ;
+                 tt_rexmt = None ;
+                 tt_2msl = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60)) ;
+                 t_rttinf = rttinf ;
+                 t_rttseg = None }
+      in
       let conn' = { conn with control_block = cb ; tcp_state = Time_wait } in
       { tcp with connections = State.CM.add quad conn' tcp.connections }
     in
+    let ch_ack =
+      { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 }
+    in
+    let fin = { ch_ack with flag = Some `Fin ; seq = Sequence.addi rng_seq 1 } in
     [
       (* RST *)
-      tcp, None ;
-      tcp, None ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, None ;
-      tcp, None ;
+      tcp, None ; tcp, None ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
+      tcp, None ; tcp, None ;
       (* SYN *)
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 } ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
+      tcp, Some fin ; tcp, Some fin ;
+      tcp, Some ch_ack ; tcp, Some ch_ack ;
+      tcp, Some fin ; tcp, Some fin ;
       (* FIN *)
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, None ;
-      tw, None ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
-      tcp, Some { seg with flag = Some `Fin ; ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 1 } ;
+      tcp, Some fin ; tcp, Some fin ;
+      tcp, None ; tw, None ;
+      tcp, Some fin ; tcp, Some fin ;
     ]
   in
   List.map2 (fun (name, seg) (cnt, tcp, reply) ->
