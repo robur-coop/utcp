@@ -55,3 +55,5 @@ and tcp_syn_backoff =
     [| 1L ; 1L ; 1L ; 1L ; 1L ; 2L ; 4L ; 8L ; 16L ; 32L ; 64L ; 64L ; 64L |]
 and tcp_backoff =
     [| 1L ; 2L ; 4L ; 8L ; 16L ; 32L ; 64L ; 128L ; 256L ; 512L ; 512L ; 512L ; 512L |]
+
+let ip_max_len = 65535 (* see IPv4:total_length, IPv6:payload_length, it's MAX_UINT16 *)
