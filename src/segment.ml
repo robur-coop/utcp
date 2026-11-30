@@ -213,7 +213,8 @@ let ws t =
 let to_id ~src ~dst t = (dst, t.dst_port, src, t.src_port)
 
 let pp ppf t =
-  Fmt.pf ppf "%a%s@ seq %a@ ack %a@ window %d@ opts %a, %d bytes data"
+  Fmt.pf ppf "src %u dst %u@ %a%s@ seq %a@ ack %a@ window %d@ opts %a, %d bytes data"
+    t.src_port t.dst_port
     Flag.pp t.flag (if t.push then "P" else "")
     Sequence.pp t.seq
     Fmt.(option ~none:(any "no") Sequence.pp) t.ack

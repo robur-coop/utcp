@@ -424,7 +424,7 @@ let pp_control now ppf c =
   Fmt.pf ppf "needfin %B@ shouldacknow %B@ snd_una %a@ snd_max %a@ snd_nxt %a@ \
               snd_wl1 %a@ snd_wl2 %a@ iss %a@ snd_wnd %d@ snd_cwnd %d@ \
               snd_sshtresh %d@ rcv_wnd %d@ tf_rxwin0sent %B@ rcv_nxt %a@ \
-              irs %a@ rcv_adv %a@ snd_recover %a@ t_maxseg %d@ t_advmss %d@ \
+              irs %a@ rcv_adv %a@ last_ack_sent %a@ snd_recover %a@ t_maxseg %d@ t_advmss %d@ \
               snd_scale %d@ rcv_scale %d@ request_r_scale %a@ tf_doing_ws %B@ \
               tt_rexmt %a@ tt_2msl %a@ tt_delack %a@ tt_conn_est %a@ \
               tt_fin_wait_2 %a@ dupacks %u@ rttinf %a@ rttseg %a"
@@ -433,6 +433,7 @@ let pp_control now ppf c =
     Sequence.pp c.snd_wl1 Sequence.pp c.snd_wl2 Sequence.pp c.iss
     c.snd_wnd c.snd_cwnd c.snd_ssthresh c.rcv_wnd c.tf_rxwin0sent
     Sequence.pp c.rcv_nxt Sequence.pp c.irs Sequence.pp c.rcv_adv
+    Sequence.pp c.last_ack_sent
     Sequence.pp c.snd_recover c.t_maxseg c.t_advmss
     c.snd_scale c.rcv_scale Fmt.(option ~none:(any "no") int) c.request_r_scale c.tf_doing_ws
     Fmt.(option ~none:(any "none") (pp_rexmt now)) c.tt_rexmt
@@ -457,7 +458,6 @@ let pp_control now ppf c =
     snd_cwnd_prev = 0;
     snd_ssthresh_prev = 0;
     t_badrxtwin = Mtime.of_uint64_ns 0L;
-    last_ack_sent = Sequence.zero;
   *)
 
 let compare_int (a : int) (b : int) = compare a b
@@ -512,11 +512,15 @@ let conn_state created mk_notify ~rcvbufsize ~sndbufsize tcp_state control_block
 
 let pp_conn_state now ppf c =
   let created_span = Mtime.Span.of_uint64_ns (Mtime.to_uint64_ns c.created) in
-  Fmt.pf ppf "TCP (since %a) %a cb %a"
+  Fmt.pf ppf "TCP (since %a) %a cantrcvmore %B cantsndmore %B rcvbuf %u sndbuf %u sndq %u rcvq %u cb %a"
     Duration.pp
     (Mtime.to_uint64_ns
        (Option.value ~default:Mtime.min_stamp (Mtime.sub_span now created_span)))
-    pp_fsm c.tcp_state (pp_control now) c.control_block
+    pp_fsm c.tcp_state
+    c.cantrcvmore c.cantsndmore
+    c.rcvbufsize c.sndbufsize
+    (Rope.length c.sndq) (Rope.length c.rcvq)
+    (pp_control now) c.control_block
 
 module IS = Set.Make(struct type t = int let compare = compare_int end)
 
