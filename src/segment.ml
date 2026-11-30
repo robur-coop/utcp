@@ -2,8 +2,6 @@
 let src = Logs.Src.create "tcp.segment" ~doc:"TCP segment"
 module Log = (val Logs.src_log src : Logs.LOG)
 
-let header_size = 20
-
 let guard f e = if f then Ok () else Error e
 
 let ( let* ) = Result.bind
@@ -622,7 +620,7 @@ let encode_into buf t =
   Cstruct.BE.set_uint16 buf 2 t.dst_port;
   Cstruct.BE.set_uint32 buf 4 (Sequence.to_int32 t.seq);
   Cstruct.BE.set_uint32 buf 8 (match t.ack with None -> 0l | Some a -> Sequence.to_int32 a);
-  Cstruct.set_uint8 buf 12 ((header_size + opt_len) lsl 2); (* upper 4 bit, lower 4 reserved *)
+  Cstruct.set_uint8 buf 12 ((Params.tcp_hlen + opt_len) lsl 2); (* upper 4 bit, lower 4 reserved *)
   Cstruct.set_uint8 buf 13 (Flag.encode ((match t.ack with None -> false | Some _ -> true), t.flag, t.push));
   Cstruct.BE.set_uint16 buf 14 t.window;
   let _ = encode_options buf 20 t.options in
@@ -634,7 +632,7 @@ let encode_into buf t =
   go (20 + opt_len) t.payload
 
 let length t =
-  header_size + t.payload_len + length_options t.options
+  Params.tcp_hlen + t.payload_len + length_options t.options
 
 let encode t =
   let buf = Cstruct.create (length t) in
@@ -681,7 +679,7 @@ let to_chunks cs =
   go [] cs
 
 let decode data =
-  let* () = guard (Cstruct.length data >= header_size) (`Msg "too small") in
+  let* () = guard (Cstruct.length data >= Params.tcp_hlen) (`Msg "too small") in
   let src_port = Cstruct.BE.get_uint16 data 0
   and dst_port = Cstruct.BE.get_uint16 data 2
   and seq = Sequence.of_int32 (Cstruct.BE.get_uint32 data 4)
@@ -701,7 +699,7 @@ let decode data =
   let* () =
     guard (Cstruct.length data >= data_off) (`Msg "data_offset too big")
   in
-  let options_buf = Cstruct.sub data header_size (data_off - header_size) in
+  let options_buf = Cstruct.sub data Params.tcp_hlen (data_off - Params.tcp_hlen) in
   let* options = decode_options options_buf in
   let payload = Cstruct.shift data data_off in
   let payload_len = Cstruct.length payload in
