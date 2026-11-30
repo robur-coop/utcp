@@ -178,11 +178,11 @@ let test_segs ?(seq = initial_seq) ack payload =
   [
     "NONE" ^ str, seg ;
     "ACK" ^ str, { seg with ack = Some ack } ;
-    "SYN" ^ str, { seg with flag = Some `Syn } ;
     "RST" ^ str, { seg with flag = Some `Rst } ;
-    "FIN" ^ str, { seg with flag = Some `Fin } ;
-    "SYN+ACK" ^ str, { seg with flag = Some `Syn ; ack = Some ack } ;
     "RST+ACK" ^ str, { seg with flag = Some `Rst ; ack = Some ack } ;
+    "SYN" ^ str, { seg with flag = Some `Syn } ;
+    "SYN+ACK" ^ str, { seg with flag = Some `Syn ; ack = Some ack } ;
+    "FIN" ^ str, { seg with flag = Some `Fin } ;
     "FIN+ACK" ^ str,  { seg with flag = Some `Fin ; ack = Some ack } ;
   ]
 
@@ -231,11 +231,11 @@ let no_state dl =
   [
     Some (with_ack (fun a -> Sequence.addi a dl) rst_ack) ;
     Some rst ;
-    Some (with_ack (fun a -> Sequence.(incr (addi a dl))) rst_ack) ;
+    None ;
     None ;
     Some (with_ack (fun a -> Sequence.(incr (addi a dl))) rst_ack) ;
     Some rst ;
-    None ;
+    Some (with_ack (fun a -> Sequence.(incr (addi a dl))) rst_ack) ;
     Some rst ;
   ]
 
@@ -323,9 +323,9 @@ let listen =
   in [
     tcp_listen, None ;
     tcp_listen, Some rst ;
+    tcp_listen, None ;
+    tcp_listen, None ;
     tcp', Some synack ;
-    tcp_listen, None ;
-    tcp_listen, None ;
     tcp_listen, Some rst ;
     tcp_listen, None ;
     tcp_listen, Some rst ;
@@ -469,11 +469,11 @@ let syn_sent_ack_iss, syn_sent_ack_bad =
   } in [
     tcp_syn_sent, None ;
     tcp_syn_sent, None ;
-    tcp_syn_sent, None ; (* this is simultaneous open, which we skip atm *)
     tcp_syn_sent, None ;
-    tcp_syn_sent, None ;
-    tcp_est, Some ack ;
     tcp, None ;
+    tcp_syn_sent, None ; (* this is simultaneous open, which we skip atm *)
+    tcp_est, Some ack ;
+    tcp_syn_sent, None ;
     tcp_syn_sent, None ;
   ], [
     tcp_syn_sent, None ;
@@ -595,11 +595,11 @@ let syn_received =
   [
     tcp_syn_rcvd, None; (* atm - drop + AR *)
     tcp', None; (* ~> est *)
+    tcp_listen, None;
+    tcp_listen, None;
     tcp_syn_rcvd, None; (* comefrom listen ~> listen, otherwise (sim-open) challenge-ack -- atm AR *)
-    tcp_listen, None;
-    tcp_syn_rcvd, None; (* atm drop + AR [should just drop, no ACK] *)
     tcp_syn_rcvd, None; (* sim open (when seq--) *)
-    tcp_listen, None;
+    tcp_syn_rcvd, None; (* atm drop + AR [should just drop, no ACK] *)
     tcp_syn_rcvd, None; (* ~> close_wait *)
   ]
 
@@ -704,11 +704,11 @@ let test_established =
     [
       tcp, None ;
       tcp_with_p tcp plen, None ;
-      tcp, Some reply ;
       tcp_listen, None ;
+      tcp_listen, None ;
+      tcp, Some reply ;
+      tcp, Some reply ;
       tcp (* TODO wrong! close_wait *), None ;
-      tcp, Some reply ;
-      tcp_listen, None ;
       cw tcp plen, Some { reply with ack = Some (Sequence.addi initial_seq (2 + plen)) } ;
     ]
   in
@@ -830,11 +830,11 @@ let test_fin_wait_1 =
     [
       tcp, None ;
       fw2, None ;
-      tcp, Some ch_ack ;
       tcp_listen, None ;
+      tcp_listen, None ;
+      tcp, Some ch_ack ;
+      tcp, Some ch_ack ;
       tcp (* TODO: should be closing! *), None ;
-      tcp, Some ch_ack ;
-      tcp_listen, None ;
       time_wait, Some { ch_ack with ack = Some (Sequence.addi initial_seq 2) } ;
     ]
   in
@@ -932,11 +932,11 @@ let test_fin_wait_2 =
     [
       tcp, None ;
       tcp, None ;
-      tcp, Some ch_ack ;
       tcp_listen, None ;
+      tcp_listen, None ;
+      tcp, Some ch_ack ;
+      tcp, Some ch_ack ;
       tcp (* TODO: should be time_wait! *), None ;
-      tcp, Some ch_ack ;
-      tcp_listen, None ;
       time_wait, Some { ch_ack with ack = Some (Sequence.addi initial_seq 2) } ;
     ]
   in
@@ -1016,11 +1016,11 @@ let test_time_wait =
     [
       tcp, None ;
       tcp', None ;
-      tcp, Some ch_ack ;
       tcp_listen, None ;
+      tcp_listen, None ;
+      tcp, Some ch_ack ;
+      tcp, Some ch_ack ;
       tcp, None ;
-      tcp, Some ch_ack ;
-      tcp_listen, None ;
       tcp', None ;
     ]
   in
@@ -1173,11 +1173,11 @@ let test_close_wait =
     [
       tcp, None ;
       tcp', None ;
-      tcp, Some ch_ack ;
       tcp_listen, None ;
+      tcp_listen, None ;
+      tcp, Some ch_ack ;
+      tcp, Some ch_ack ;
       tcp, None ;
-      tcp, Some ch_ack ;
-      tcp_listen, None ;
       tcp'', Some { ch_ack with ack = Some (Sequence.addi initial_seq 3) } ;
     ]
   in
@@ -1247,11 +1247,11 @@ let test_last_ack =
     [
       tcp, None ;
       tcp_listen, None ;
-      tcp, Some ch_ack ;
       tcp_listen, None ;
+      tcp_listen, None ;
+      tcp, Some ch_ack ;
+      tcp, Some ch_ack ;
       tcp, None ;
-      tcp, Some ch_ack ;
-      tcp_listen, None ;
       tcp_listen, None ;
     ]
   in
@@ -1336,11 +1336,11 @@ let test_closing =
     [
       tcp, None ;
       tw, None ;
-      tcp, Some ch_ack ;
       tcp_listen, None ;
+      tcp_listen, None ;
+      tcp, Some ch_ack ;
+      tcp, Some ch_ack ;
       tcp, None ;
-      tcp, Some ch_ack ;
-      tcp_listen, None ;
       tw, None ;
     ]
   in
