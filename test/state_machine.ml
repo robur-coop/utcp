@@ -419,20 +419,25 @@ let tcp_syn_sent =
       (User.connect ~src:my_ip ~src_port:listen_port ~dst:your_ip
          ~dst_port:src_port tcp (Mtime.of_uint64_ns 0L))
   in
+  let conn = State.CM.find quad tcp'.connections in
+  assert (conn.tcp_state = Syn_sent);
   tcp'
+
+let rttinf1 = State.{
+    t_rttupdated = 1 ;
+    tf_srtt_valid = true ;
+    t_srtt = 0L ;
+    t_rttvar = 0L ;
+    t_rttmin = Duration.of_ms 30 ;
+    t_lastrtt = Some 0L ;
+    t_lastshift =  Some 0 ;
+    t_wassyn = false
+  }
 
 let syn_sent_ack_iss, syn_sent_ack_bad =
   let tcp_est =
     let conn = State.CM.find quad tcp_syn_sent.connections in
     let cb = conn.control_block in
-    let rttinf = { cb.t_rttinf with
-                   t_rttupdated = 1 ;
-                   tf_srtt_valid = true ;
-                   t_srtt = 0L ;
-                   t_rttvar = 0L ;
-                   t_lastrtt = Some 0L;
-                   t_lastshift =  Some 0 }
-    in
     let cb = { cb with
                snd_una = Sequence.incr cb.snd_una ;
                snd_wl1 = Sequence.incr initial_seq ;
@@ -445,7 +450,7 @@ let syn_sent_ack_iss, syn_sent_ack_bad =
                t_rttseg = None ;
                tt_conn_est = None ;
                tt_rexmt = None ;
-               t_rttinf = rttinf }
+               t_rttinf = rttinf1 }
     in
     let conn' = { conn with
                   tcp_state = Established ;
@@ -505,14 +510,6 @@ let syn_sent_window =
     let rcv_nxt = Sequence.incr irs in
     let conn = State.CM.find quad tcp_syn_sent.connections in
     let cb = conn.control_block in
-    let rttinf = { cb.t_rttinf with
-                   t_rttupdated = 1 ;
-                   tf_srtt_valid = true ;
-                   t_srtt = 0L ;
-                   t_rttvar = 0L ;
-                   t_lastrtt = Some 0L;
-                   t_lastshift =  Some 0 }
-    in
     let cb = { cb with
                snd_una = Sequence.incr cb.snd_una ;
                snd_wl1 = rcv_nxt ;
@@ -525,7 +522,7 @@ let syn_sent_window =
                t_rttseg = None ;
                tt_conn_est = None ;
                tt_rexmt = None ;
-               t_rttinf = rttinf }
+               t_rttinf = rttinf1 }
     in
     let conn' = { conn with
                   tcp_state = Established ;
@@ -578,9 +575,10 @@ let tcp_syn_rcvd =
               flag = Some `Syn ;
               seq = Sequence.addi initial_seq (-1) }
   in
-  fst (Input.handle_segment tcp_listen (Mtime.of_uint64_ns 0L) quad syn)
-(* now, the syn lead to a new connection, and a syn-ack being transmitted *)
-(* anything apart from an ACK segment should be dropped with reset *)
+  let tcp, _ = Input.handle_segment tcp_listen (Mtime.of_uint64_ns 0L) quad syn in
+  let conn = State.CM.find quad tcp.connections in
+  assert (conn.tcp_state = Syn_received);
+  tcp
 
 let syn_received =
   let tcp' =
@@ -655,6 +653,8 @@ let to_established ~now =
                              ack = Some (Sequence.incr rng_seq) ;
                              window = 1 lsl 16 - 1 } in
   let tcp, _ = Input.handle_segment tcp now quad ack in
+  let conn = State.CM.find quad tcp.connections in
+  assert (conn.tcp_state = Established);
   tcp
 
 let test_established =
@@ -779,7 +779,10 @@ let test_established_window =
 let to_fin_wait_1 ~now =
   let est = to_established ~now in
   match User.close est now quad with
-  | Ok (fw1, _, _) -> fw1
+  | Ok (fw1, _, _) ->
+    let conn = State.CM.find quad fw1.connections in
+    assert (conn.tcp_state = Fin_wait_1);
+    fw1
   | Error _ -> assert false
 
 let test_fin_wait_1 =
@@ -789,14 +792,6 @@ let test_fin_wait_1 =
     let fw2 =
       let conn = State.CM.find quad tcp.State.connections in
       let cb = conn.control_block in
-      let t_rttinf = { cb.t_rttinf with
-                     t_rttupdated = 1 ;
-                     tf_srtt_valid = true ;
-                     t_srtt = 0L ;
-                     t_rttvar = 0L ;
-                     t_lastrtt = Some 0L;
-                     t_lastshift =  Some 0 }
-      in
       let cb = { cb with
                  snd_una = Sequence.incr cb.snd_una ;
                  snd_wl2 = Sequence.incr cb.snd_wl2 ;
@@ -804,7 +799,7 @@ let test_fin_wait_1 =
                  snd_cwnd = 2680 ;
                  tt_rexmt = None ;
                  tt_fin_wait_2 = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 600)) ;
-                 t_rttinf ;
+                 t_rttinf = rttinf1 ;
                  t_rttseg = None }
       in
       let conn' = { conn with control_block = cb ; tcp_state = Fin_wait_2 } in
@@ -813,14 +808,6 @@ let test_fin_wait_1 =
     let time_wait =
       let conn = State.CM.find quad tcp.State.connections in
       let cb = conn.control_block in
-      let rttinf = { cb.t_rttinf with
-                     t_rttupdated = 1 ;
-                     tf_srtt_valid = true ;
-                     t_srtt = 0L ;
-                     t_rttvar = 0L ;
-                     t_lastrtt = Some 0L ;
-                     t_lastshift =  Some 0 }
-      in
       let cb = { cb with
                  snd_una = Sequence.incr cb.snd_una ;
                  snd_wl2 = Sequence.incr cb.snd_wl2 ;
@@ -831,7 +818,7 @@ let test_fin_wait_1 =
                  last_ack_sent = Sequence.incr cb.last_ack_sent ;
                  tt_rexmt = None ;
                  tt_2msl = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60)) ;
-                 t_rttinf = rttinf ;
+                 t_rttinf = rttinf1 ;
                  t_rttseg = None }
       in
       let conn' = { conn with control_block = cb ; tcp_state = Time_wait } in
@@ -867,14 +854,6 @@ let test_fin_wait_1_window =
     let tcp' =
       let conn = State.CM.find quad tcp.State.connections in
       let cb = conn.control_block in
-      let rttinf = { cb.t_rttinf with
-                     t_rttupdated = 1 ;
-                     tf_srtt_valid = true ;
-                     t_srtt = 0L ;
-                     t_rttvar = 0L ;
-                     t_lastrtt = Some 0L ;
-                     t_lastshift =  Some 0 }
-      in
       let cb = { cb with
                  snd_una = Sequence.incr cb.snd_una ;
                  snd_wnd = 0 ;
@@ -883,7 +862,7 @@ let test_fin_wait_1_window =
                  snd_cwnd = 2680 ;
                  tt_rexmt = None ;
                  tt_fin_wait_2 = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 600)) ;
-                 t_rttinf = rttinf ;
+                 t_rttinf = rttinf1 ;
                  t_rttseg = None }
       in
       let conn' = { conn with control_block = cb ; tcp_state = Fin_wait_2 } in
@@ -921,6 +900,8 @@ let to_fin_wait_2 ~now =
   let fw1 = to_fin_wait_1 ~now in
   let seg = { basic_seg with seq = Sequence.incr initial_seq ; ack = Some (Sequence.addi rng_seq 2) } in
   let fw2, _ = Input.handle_segment fw1 (Mtime.of_uint64_ns 0L) quad seg in
+  let conn = State.CM.find quad fw2.connections in
+  assert (conn.tcp_state = Fin_wait_2);
   fw2
 
 let test_fin_wait_2 =
@@ -930,14 +911,6 @@ let test_fin_wait_2 =
     let time_wait =
       let conn = State.CM.find quad tcp.State.connections in
       let cb = conn.control_block in
-      let rttinf = { cb.t_rttinf with
-                     t_rttupdated = 1 ;
-                     tf_srtt_valid = true ;
-                     t_srtt = 0L ;
-                     t_rttvar = 0L ;
-                     t_lastrtt = Some 0L;
-                     t_lastshift =  Some 0 }
-      in
       let cb = { cb with
                  snd_wnd = 0 ;
                  snd_cwnd = 2680 ;
@@ -947,7 +920,7 @@ let test_fin_wait_2 =
                  tt_rexmt = None ;
                  tt_2msl = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60)) ;
                  tt_fin_wait_2 = None ;
-                 t_rttinf = rttinf ;
+                 t_rttinf = rttinf1 ;
                  t_rttseg = None }
       in
       let conn' = { conn with control_block = cb ; tcp_state = Time_wait } in
@@ -1022,6 +995,8 @@ let to_time_wait ~now =
               ack = Some (Sequence.addi rng_seq 2) }
   in
   let tw, _ = Input.handle_segment fw1 (Mtime.of_uint64_ns 0L) quad seg in
+  let conn = State.CM.find quad tw.connections in
+  assert (conn.tcp_state = Time_wait);
   tw
 
 let test_time_wait =
@@ -1160,6 +1135,8 @@ let to_close_wait ~now =
               ack = Some (Sequence.incr rng_seq) }
   in
   let cw, _ = Input.handle_segment est (Mtime.of_uint64_ns 0L) quad seg in
+  let conn = State.CM.find quad cw.connections in
+  assert (conn.tcp_state = Close_wait);
   cw
 
 let test_close_wait =
@@ -1254,7 +1231,10 @@ let test_close_wait_window =
 let to_last_ack ~now =
   let cw = to_close_wait ~now in
   match User.close cw (Mtime.of_uint64_ns 0L) quad with
-  | Ok (la, _, _) -> la
+  | Ok (la, _, _) ->
+    let conn = State.CM.find quad la.connections in
+    assert (conn.tcp_state = Last_ack);
+    la
   | Error _ -> assert false
 
 let test_last_ack =
@@ -1324,6 +1304,8 @@ let to_closing ~now =
               ack = Some rng_seq }
   in
   let c, _ = Input.handle_segment fw1 (Mtime.of_uint64_ns 0L) quad seg in
+  let conn = State.CM.find quad c.connections in
+  assert (conn.tcp_state = Closing);
   c
 
 let test_closing =
@@ -1333,14 +1315,6 @@ let test_closing =
     let tw =
       let conn = State.CM.find quad tcp.State.connections in
       let cb = conn.control_block in
-      let rttinf = { cb.t_rttinf with
-                     t_rttupdated = 1 ;
-                     tf_srtt_valid = true ;
-                     t_srtt = 0L ;
-                     t_rttvar = 0L ;
-                     t_lastrtt = Some 0L ;
-                     t_lastshift = Some 0 }
-      in
       let cb = { cb with
                  snd_una = Sequence.incr cb.snd_una ;
                  snd_wl1 = Sequence.incr cb.snd_wl1 ;
@@ -1350,7 +1324,7 @@ let test_closing =
                  snd_cwnd = 2680 ;
                  tt_rexmt = None ;
                  tt_2msl = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60)) ;
-                 t_rttinf = rttinf ;
+                 t_rttinf = rttinf1 ;
                  t_rttseg = None }
       in
       let conn' = { conn with control_block = cb ; tcp_state = Time_wait } in
@@ -1386,14 +1360,6 @@ let test_closing_window =
     let tw =
       let conn = State.CM.find quad tcp.State.connections in
       let cb = conn.control_block in
-      let rttinf = { cb.t_rttinf with
-                     t_rttupdated = 1 ;
-                     tf_srtt_valid = true ;
-                     t_srtt = 0L ;
-                     t_rttvar = 0L ;
-                     t_lastrtt = Some 0L ;
-                     t_lastshift = Some 0 }
-      in
       let cb = { cb with
                  snd_una = Sequence.incr cb.snd_una ;
                  snd_wl1 = Sequence.addi cb.snd_wl1 2 ;
@@ -1403,7 +1369,7 @@ let test_closing_window =
                  snd_cwnd = 2680 ;
                  tt_rexmt = None ;
                  tt_2msl = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60)) ;
-                 t_rttinf = rttinf ;
+                 t_rttinf = rttinf1 ;
                  t_rttseg = None }
       in
       let conn' = { conn with control_block = cb ; tcp_state = Time_wait } in
