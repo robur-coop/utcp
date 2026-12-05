@@ -186,9 +186,8 @@ let test_segs ?(seq = initial_seq) ack payload =
     "FIN+ACK" ^ str,  { seg with flag = Some `Fin ; ack = Some ack } ;
   ]
 
-(* 18 segments with 3 different flags set, each with and without ack (so 9), once before, in, and after window *)
+(* before, in, out of window segments with F/R/S and -A/+A *)
 let window_segs ?(seq = initial_seq) ack =
-  (* TODO test with delayed ack in mind -- so where last_ack_sent and rcv_nxt is different! *)
   let seq1 = Sequence.incr seq
   and seq2 = Sequence.addi seq 70000
   in
@@ -219,24 +218,18 @@ let window_segs ?(seq = initial_seq) ack =
 
 (* we encode the answers to each of these 8 segments for each state *)
 let no_state dl =
-  let rst = {
-    basic_seg with src_port = listen_port ; dst_port = src_port ;
-    flag = Some `Rst ; seq = initial_ack
-  } in
-  let rst_ack = { rst with ack = Some initial_seq ; seq = Sequence.zero } in
-  let with_ack f s =
-    let ack = match s.Segment.ack with None -> assert false | Some a -> Some (f a) in
-    { s with ack }
+  let rst = { basic_seg with src_port = listen_port ; dst_port = src_port ;
+              flag = Some `Rst ; seq = initial_ack }
   in
+  let rst_ack = { rst with ack = Some (Sequence.addi initial_seq dl) ;
+                  seq = Sequence.zero }
+  in
+  let rst_ack' = { rst_ack with ack = Some Sequence.(incr (addi initial_seq dl)) } in
   [
-    Some (with_ack (fun a -> Sequence.addi a dl) rst_ack) ;
-    Some rst ;
-    None ;
-    None ;
-    Some (with_ack (fun a -> Sequence.(incr (addi a dl))) rst_ack) ;
-    Some rst ;
-    Some (with_ack (fun a -> Sequence.(incr (addi a dl))) rst_ack) ;
-    Some rst ;
+    Some rst_ack ; Some rst ;
+    None ; None ;
+    Some rst_ack' ; Some rst ;
+    Some rst_ack' ; Some rst ;
   ]
 
 let test_closed =
@@ -321,17 +314,12 @@ let listen =
     in
     { tcp_listen with connections = State.CM.add quad conn tcp_listen.connections }
   in [
-    tcp_listen, None ;
-    tcp_listen, Some rst ;
-    tcp_listen, None ;
-    tcp_listen, None ;
-    tcp', Some synack ;
-    tcp_listen, Some rst ;
-    tcp_listen, None ;
-    tcp_listen, Some rst ;
+    tcp_listen, None ; tcp_listen, Some rst ;
+    tcp_listen, None ; tcp_listen, None ;
+    tcp', Some synack ; tcp_listen, Some rst ;
+    tcp_listen, None ; tcp_listen, Some rst ;
   ]
 
-(* TODO we should test various TCP options in the SYN (and test cb)! *)
 let test_listen =
   let test_all s p =
     List.map2 (fun (name, seg) (cnt, tcp, reply) ->
