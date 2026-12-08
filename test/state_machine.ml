@@ -200,6 +200,14 @@ let rcv_fin_ack ?ack ?seq ?payload () =
 
 let reply = { basic_seg with src_port = listen_port ; dst_port = src_port }
 
+let exp_syn ?(seq = rng_seq) () =
+  { reply with flag = Some `Syn ; seq ; window = 65535 ;
+               options = [ Segment.MaximumSegmentSize 1460 ] }
+
+let exp_syn_ack ?(ack = Sequence.incr initial_seq) ?seq () =
+  let syn = exp_syn ?seq () in
+  { syn with ack = Some ack }
+
 let exp_rst ?(seq = initial_ack) () =
   { reply with flag = Some `Rst ; seq }
 
@@ -273,7 +281,7 @@ let test_closed =
   List.map test_state_incoming_segment
     [
       (* name           ,      state , receive seg,          out state, out segment *)
-      "CLOSED, NOTHING" ,      closed, rcv_no (),               closed, Some (exp_rst_ack ~seq:Sequence.zero ());
+      "CLOSED, NOTHING" ,      closed, rcv_no (),               closed, Some (exp_rst_ack ~seq:s0 ());
       "CLOSED, NO, DATA",      closed, rcv_no ~payload (),      closed, Some (exp_rst_ack ~ack:(Sequence.addi initial_seq plen) ~seq:Sequence.zero ());
 
       "CLOSED, ACK",           closed, rcv_ack (),              closed, Some (exp_rst ());
@@ -313,76 +321,17 @@ let test_closed =
       "CLOSED, FIN+ACK 2",     closed, rcv_fin_ack ~seq:s2 (),   closed, Some (exp_rst ());
     ]
 
-let listen =
-  let rst = {
-    basic_seg with src_port = listen_port ; dst_port = src_port ;
-                   seq = initial_ack ; ack = None ;
-                   flag = Some `Rst ;
-  } in
-  let synack = {
-    rst with seq = rng_seq ; ack = Some (Sequence.incr initial_seq) ;
-             flag = Some `Syn ;
-             window = 1 lsl 16 - 1 ;
-             options = [ Segment.MaximumSegmentSize 1460 ] }
-  in
-  let tcp' =
-    let now = Mtime.of_uint64_ns 0L in
-    let timer = Subr.start_tt_rexmt now 0 false State.initial_cb.t_rttinf in
-    let cb = { State.initial_cb with
-               snd_una = rng_seq ;
-               snd_max = Sequence.incr rng_seq ;
-               snd_nxt = Sequence.incr rng_seq ;
-               iss = rng_seq ;
-               snd_cwnd = 2144 ;
-               rcv_wnd = 65928 ;
-               rcv_nxt = Sequence.incr initial_seq ;
-               irs = initial_seq ;
-               rcv_adv = Sequence.of_int32 65971l ;
-               last_ack_sent = Sequence.incr initial_seq ;
-               t_advmss = 1460 ;
-               tt_rexmt = timer ;
-               t_rttseg = Some (now, rng_seq) }
-    in
-    let conn =
-      State.conn_state Mtime.min_stamp (fun () -> ()) ~rcvbufsize:65928
-        ~sndbufsize:33232 Syn_received cb
-    in
-    { tcp_listen with connections = State.CM.add quad conn tcp_listen.connections }
-  in [
-    tcp_listen, None ; tcp_listen, Some rst ;
-    tcp_listen, None ; tcp_listen, None ;
-    tcp', Some synack ; tcp_listen, Some rst ;
-    tcp_listen, None ; tcp_listen, Some rst ;
-  ]
-
 let test_listen =
-  let test_all s p =
-    List.map2 (fun (name, seg) (cnt, tcp, reply) ->
-        "listen" ^ s ^ string_of_int cnt, `Quick,
-        fun () ->
-          Alcotest.check test_full_handle ("LISTEN, seg " ^ name) (tcp, reply)
-            (Input.handle_segment tcp_listen (Mtime.of_uint64_ns 0L) quad seg))
-      (test_segs initial_ack p)
-      (List.mapi (fun i (s, v) ->
-           i, s, match v with None -> [] | Some s -> [ (my_ip, your_ip, s) ])
-          listen)
+  let listen = tcp_listen in
+  let payload = String.make 20 '\000' in
+  let s0 = Sequence.zero
+  and s1 = Sequence.incr initial_seq
+  and s2 = Sequence.addi initial_seq 70000
   in
-  test_all " " String.empty @ test_all "+data " (String.make 20 '\000')
-
-let listen_window =
-  let rst = {
-    basic_seg with src_port = listen_port ; dst_port = src_port ;
-                   seq = initial_ack ; ack = None ;
-                   flag = Some `Rst ;
-  } in
-  let synack = {
-    rst with seq = rng_seq ; ack = Some (Sequence.incr initial_seq) ;
-             flag = Some `Syn ;
-             window = 1 lsl 16 - 1 ;
-             options = [ Segment.MaximumSegmentSize 1460 ] }
-  in
-  let tcp' irs rcv_adv =
+  let syn_rcvd ?(irs = initial_seq) () =
+    let rcv_wnd = 65928 in
     let rcv_nxt = Sequence.incr irs in
+    let rcv_adv = Sequence.addi rcv_nxt rcv_wnd in
     let now = Mtime.of_uint64_ns 0L in
     let timer = Subr.start_tt_rexmt now 0 false State.initial_cb.t_rttinf in
     let cb = { State.initial_cb with
@@ -391,7 +340,7 @@ let listen_window =
                snd_nxt = Sequence.incr rng_seq ;
                iss = rng_seq ;
                snd_cwnd = 2144 ;
-               rcv_wnd = 65928 ;
+               rcv_wnd ;
                rcv_nxt ;
                irs ;
                rcv_adv ;
@@ -406,35 +355,48 @@ let listen_window =
     in
     { tcp_listen with connections = State.CM.add quad conn tcp_listen.connections }
   in
-  [ (* RST *)
-    tcp_listen, None; tcp_listen, None;
-    tcp_listen, None; tcp_listen, None;
-    tcp_listen, None; tcp_listen, None;
-    (* SYN *)
-    tcp' (Sequence.of_int32 0l) (Sequence.of_int32 65929l),
-    Some { synack with ack = Some (Sequence.of_int32 1l) };
-    tcp_listen, Some rst;
-    tcp' (Sequence.of_int32 43l) (Sequence.of_int32 65972l),
-    Some { synack with ack = Some (Sequence.of_int32 44l) };
-    tcp_listen, Some rst;
-    tcp' (Sequence.of_int32 70042l) (Sequence.of_int32 135971l),
-    Some { synack with ack = Some (Sequence.of_int32 70043l) };
-    tcp_listen, Some rst;
-    (* FIN *)
-    tcp_listen, None; tcp_listen, Some rst;
-    tcp_listen, None; tcp_listen, Some rst;
-    tcp_listen, None; tcp_listen, Some rst; ]
+  List.map test_state_incoming_segment
+    [
+      (* name           ,      state , receive seg,          out state, out segment *)
+      "LISTEN, NOTHING" ,      listen, rcv_no (),               listen, None;
+      "LISTEN, NO, DATA",      listen, rcv_no ~payload (),      listen, None;
 
-let test_listen_window =
-  List.map2 (fun (name, seg) (cnt, tcp, reply) ->
-      "window listen " ^ string_of_int cnt, `Quick,
-      fun () ->
-        Alcotest.check test_full_handle ("LISTEN, seg " ^ name) (tcp, reply)
-          (Input.handle_segment tcp_listen (Mtime.of_uint64_ns 0L) quad seg))
-    (window_segs initial_ack)
-    (List.mapi (fun i (s, v) ->
-         i, s, match v with None -> [] | Some s -> [ (my_ip, your_ip, s) ])
-        listen_window)
+      "LISTEN, ACK",           listen, rcv_ack (),              listen, Some (exp_rst ());
+      "LISTEN, ACK, DATA",     listen, rcv_ack ~payload (),     listen, Some (exp_rst ());
+
+      "LISTEN, RST",           listen, rcv_rst (),              listen, None;
+      "LISTEN, RST, DATA",     listen, rcv_rst ~payload (),     listen, None;
+      "LISTEN, RST 0",         listen, rcv_rst ~seq:s0 (),      listen, None;
+      "LISTEN, RST 1",         listen, rcv_rst ~seq:s1 (),      listen, None;
+      "LISTEN, RST 2",         listen, rcv_rst ~seq:s2 (),      listen, None;
+      "LISTEN, RST+ACK",       listen, rcv_rst_ack (),          listen, None;
+      "LISTEN, RST+ACK, DATA", listen, rcv_rst_ack ~payload (), listen, None;
+      "LISTEN, RST+ACK 0",     listen, rcv_rst_ack ~seq:s0 (),  listen, None;
+      "LISTEN, RST+ACK 1",     listen, rcv_rst_ack ~seq:s1 (),  listen, None;
+      "LISTEN, RST+ACK 2",     listen, rcv_rst_ack ~seq:s2 (),  listen, None;
+
+      "LISTEN, SYN",           listen, rcv_syn (),             syn_rcvd (), Some (exp_syn_ack ());
+      "LISTEN, SYN, DATA",     listen, rcv_syn ~payload (),    syn_rcvd (), Some (exp_syn_ack ());
+      "LISTEN, SYN 0",         listen, rcv_syn ~seq:s0 (),     syn_rcvd ~irs:s0 (), Some (exp_syn_ack ~ack:(Sequence.incr s0) ());
+      "LISTEN, SYN 1",         listen, rcv_syn ~seq:s1 (),     syn_rcvd ~irs:s1 (), Some (exp_syn_ack ~ack:(Sequence.addi initial_seq 2) ());
+      "LISTEN, SYN 2",         listen, rcv_syn ~seq:s2 (),     syn_rcvd ~irs:s2 (), Some (exp_syn_ack ~ack:(Sequence.of_int32 70043l) ());
+      "LISTEN, SYN+ACK",       listen, rcv_syn_ack (),           listen, Some (exp_rst ());
+      "LISTEN, SYN+ACK, DATA", listen, rcv_syn_ack ~payload (),  listen, Some (exp_rst ());
+      "LISTEN, SYN+ACK 0",     listen, rcv_syn_ack ~seq:s0 (),   listen, Some (exp_rst ());
+      "LISTEN, SYN+ACK 1",     listen, rcv_syn_ack ~seq:s1 (),   listen, Some (exp_rst ());
+      "LISTEN, SYN+ACK 2",     listen, rcv_syn_ack ~seq:s2 (),   listen, Some (exp_rst ());
+
+      "LISTEN, FIN",           listen, rcv_fin (),               listen, None;
+      "LISTEN, FIN, DATA",     listen, rcv_fin ~payload (),      listen, None;
+      "LISTEN, FIN 0",         listen, rcv_fin ~seq:s0 (),       listen, None;
+      "LISTEN, FIN 1",         listen, rcv_fin ~seq:s1 (),       listen, None;
+      "LISTEN, FIN 2",         listen, rcv_fin ~seq:s2 (),       listen, None;
+      "LISTEN, FIN+ACK",       listen, rcv_fin_ack (),           listen, Some (exp_rst ());
+      "LISTEN, FIN+ACK, DATA", listen, rcv_fin_ack ~payload (),  listen, Some (exp_rst ());
+      "LISTEN, FIN+ACK 0",     listen, rcv_fin_ack ~seq:s0 (),   listen, Some (exp_rst ());
+      "LISTEN, FIN+ACK 1",     listen, rcv_fin_ack ~seq:s1 (),   listen, Some (exp_rst ());
+      "LISTEN, FIN+ACK 2",     listen, rcv_fin_ack ~seq:s2 (),   listen, Some (exp_rst ());
+    ]
 
 let tcp_syn_sent =
   let tcp', _id, _signal, _out =
@@ -1830,7 +1792,7 @@ let test_edge =
 
 let tests =
   test_closed @
-  test_listen @ test_listen_window @
+  test_listen @
   test_syn_sent @ test_syn_sent_window @
   test_syn_rcvd @ test_syn_rcvd_window @
   test_established @ test_established_window @
