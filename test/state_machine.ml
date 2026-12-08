@@ -166,6 +166,47 @@ and initial_ack = Sequence.of_int32 23l
 and rng_seq = Sequence.of_int32 0xA5A5A5A5l
 let sequence = Alcotest.testable Sequence.pp Sequence.equal
 
+let rcv_no ?(seq = initial_seq) ?(payload = "") () =
+  let payload_len = String.length payload in
+  { basic_seg with seq ; payload = [ payload ] ; payload_len }
+
+let rcv_ack ?(ack = initial_ack) ?seq ?payload () =
+  let seg = rcv_no ?seq ?payload () in
+  { seg with ack = Some ack }
+
+let rcv_rst ?seq ?payload () =
+  let seg = rcv_no ?seq ?payload () in
+  { seg with flag = Some `Rst }
+
+let rcv_rst_ack ?ack ?seq ?payload () =
+  let ack = rcv_ack ?ack ?seq ?payload () in
+  { ack with flag = Some `Rst }
+
+let rcv_syn ?seq ?payload () =
+  let seg = rcv_no ?seq ?payload () in
+  { seg with flag = Some `Syn }
+
+let rcv_syn_ack ?ack ?seq ?payload () =
+  let seg = rcv_ack ?ack ?seq ?payload () in
+  { seg with flag = Some `Syn }
+
+let rcv_fin ?seq ?payload () =
+  let seg = rcv_no ?seq ?payload () in
+  { seg with flag = Some `Fin }
+
+let rcv_fin_ack ?ack ?seq ?payload () =
+  let ack = rcv_ack ?ack ?seq ?payload () in
+  { ack with flag = Some `Fin }
+
+let reply = { basic_seg with src_port = listen_port ; dst_port = src_port }
+
+let exp_rst ?(seq = initial_ack) () =
+  { reply with flag = Some `Rst ; seq }
+
+let exp_rst_ack ?(ack = initial_seq) ?seq () =
+  let rst = exp_rst ?seq () in
+  { rst with ack = Some ack }
+
 (* 8 different input segments for testing our state machine *)
 let test_segs ?(seq = initial_seq) ack payload =
   let seg = { basic_seg with seq }
@@ -216,67 +257,61 @@ let window_segs ?(seq = initial_seq) ack =
     "FIN+ACK after window", { fin with seq = seq2 ; ack = Some ack };
   ]
 
-(* we encode the answers to each of these 8 segments for each state *)
-let no_state dl =
-  let rst = { basic_seg with src_port = listen_port ; dst_port = src_port ;
-              flag = Some `Rst ; seq = initial_ack }
-  in
-  let rst_ack = { rst with ack = Some (Sequence.addi initial_seq dl) ;
-                  seq = Sequence.zero }
-  in
-  let rst_ack' = { rst_ack with ack = Some Sequence.(incr (addi initial_seq dl)) } in
-  [
-    Some rst_ack ; Some rst ;
-    None ; None ;
-    Some rst_ack' ; Some rst ;
-    Some rst_ack' ; Some rst ;
-  ]
+let test_state_incoming_segment (name, state, segment, out_state, out_seg) =
+  name, `Quick, fun () ->
+    let reply = match out_seg with None -> [] | Some s -> [ my_ip, your_ip, s ] in
+    Alcotest.check test_full_handle name (out_state, reply)
+      (Input.handle_segment state (Mtime.of_uint64_ns 0L) quad segment)
 
 let test_closed =
-  let test_all s p =
-    List.map2 (fun (name, seg) (cnt, reply) ->
-        "closed" ^ s ^ string_of_int cnt, `Quick,
-        fun () ->
-          Alcotest.check test_full_handle ("CLOSED, seg " ^ name) (tcp, reply)
-            (Input.handle_segment tcp (Mtime.of_uint64_ns 0L) quad seg))
-      (test_segs initial_ack p)
-      (List.mapi (fun i v ->
-           i, match v with None -> [] | Some s -> [ (my_ip, your_ip, s) ])
-          (no_state (String.length p)))
+  let closed = tcp in
+  let payload = String.make 20 '\000' and plen = 20 in
+  let s0 = Sequence.zero
+  and s1 = Sequence.incr initial_seq
+  and s2 = Sequence.addi initial_seq 70000
   in
-  test_all " " String.empty @ test_all "+data " (String.make 20 '\000')
+  List.map test_state_incoming_segment
+    [
+      (* name           ,      state , receive seg,          out state, out segment *)
+      "CLOSED, NOTHING" ,      closed, rcv_no (),               closed, Some (exp_rst_ack ~seq:Sequence.zero ());
+      "CLOSED, NO, DATA",      closed, rcv_no ~payload (),      closed, Some (exp_rst_ack ~ack:(Sequence.addi initial_seq plen) ~seq:Sequence.zero ());
 
-let no_state_window =
-  let rst = {
-    basic_seg with src_port = listen_port ; dst_port = src_port ;
-    flag = Some `Rst ; seq = initial_ack
-  } in
-  let rst_ack =
-    { rst with seq = Sequence.zero ; ack = Some (Sequence.of_int32 1l) }
-  in
-  [
-    (* RST *)
-    None; None; None; None; None; None;
-    (* SYN *)
-    Some rst_ack; Some rst;
-    Some { rst_ack with ack = Some (Sequence.addi initial_seq 2) }; Some rst;
-    Some { rst_ack with ack = Some (Sequence.of_int32 70043l) }; Some rst;
-    (* FIN *)
-    Some rst_ack; Some rst;
-    Some { rst_ack with ack = Some (Sequence.addi initial_seq 2) }; Some rst;
-    Some { rst_ack with ack = Some (Sequence.of_int32 70043l) }; Some rst;
-  ]
+      "CLOSED, ACK",           closed, rcv_ack (),              closed, Some (exp_rst ());
+      "CLOSED, ACK, DATA",     closed, rcv_ack ~payload (),     closed, Some (exp_rst ());
 
-let test_closed_window =
-  List.map2 (fun (name, seg) (cnt, reply) ->
-      "window closed " ^ string_of_int cnt, `Quick,
-      fun () ->
-        Alcotest.check test_full_handle ("CLOSED, seg " ^ name) (tcp, reply)
-          (Input.handle_segment tcp (Mtime.of_uint64_ns 0L) quad seg))
-    (window_segs initial_ack)
-    (List.mapi (fun i v ->
-         i, match v with None -> [] | Some s -> [ (my_ip, your_ip, s) ])
-        no_state_window)
+      "CLOSED, RST",           closed, rcv_rst (),              closed, None;
+      "CLOSED, RST, DATA",     closed, rcv_rst ~payload (),     closed, None;
+      "CLOSED, RST 0",         closed, rcv_rst ~seq:s0 (),      closed, None;
+      "CLOSED, RST 1",         closed, rcv_rst ~seq:s1 (),      closed, None;
+      "CLOSED, RST 2",         closed, rcv_rst ~seq:s2 (),      closed, None;
+      "CLOSED, RST+ACK",       closed, rcv_rst_ack (),          closed, None;
+      "CLOSED, RST+ACK, DATA", closed, rcv_rst_ack ~payload (), closed, None;
+      "CLOSED, RST+ACK 0",     closed, rcv_rst_ack ~seq:s0 (),  closed, None;
+      "CLOSED, RST+ACK 1",     closed, rcv_rst_ack ~seq:s1 (),  closed, None;
+      "CLOSED, RST+ACK 2",     closed, rcv_rst_ack ~seq:s2 (),  closed, None;
+
+      "CLOSED, SYN",           closed, rcv_syn (),               closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.incr initial_seq) ());
+      "CLOSED, SYN, DATA",     closed, rcv_syn ~payload (),      closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.addi initial_seq (plen + 1)) ());
+      "CLOSED, SYN 0",         closed, rcv_syn ~seq:s0 (),       closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.incr s0) ());
+      "CLOSED, SYN 1",         closed, rcv_syn ~seq:s1 (),       closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.addi initial_seq 2) ());
+      "CLOSED, SYN 2",         closed, rcv_syn ~seq:s2 (),       closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.of_int32 70043l) ());
+      "CLOSED, SYN+ACK",       closed, rcv_syn_ack (),           closed, Some (exp_rst ());
+      "CLOSED, SYN+ACK, DATA", closed, rcv_syn_ack ~payload (),  closed, Some (exp_rst ());
+      "CLOSED, SYN+ACK 0",     closed, rcv_syn_ack ~seq:s0 (),   closed, Some (exp_rst ());
+      "CLOSED, SYN+ACK 1",     closed, rcv_syn_ack ~seq:s1 (),   closed, Some (exp_rst ());
+      "CLOSED, SYN+ACK 2",     closed, rcv_syn_ack ~seq:s2 (),   closed, Some (exp_rst ());
+
+      "CLOSED, FIN",           closed, rcv_fin (),               closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.incr initial_seq) ());
+      "CLOSED, FIN, DATA",     closed, rcv_fin ~payload (),      closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.addi initial_seq (plen + 1)) ());
+      "CLOSED, FIN 0",         closed, rcv_fin ~seq:s0 (),       closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.incr s0) ());
+      "CLOSED, FIN 1",         closed, rcv_fin ~seq:s1 (),       closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.addi initial_seq 2) ());
+      "CLOSED, FIN 2",         closed, rcv_fin ~seq:s2 (),       closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.of_int32 70043l) ());
+      "CLOSED, FIN+ACK",       closed, rcv_fin_ack (),           closed, Some (exp_rst ());
+      "CLOSED, FIN+ACK, DATA", closed, rcv_fin_ack ~payload (),  closed, Some (exp_rst ());
+      "CLOSED, FIN+ACK 0",     closed, rcv_fin_ack ~seq:s0 (),   closed, Some (exp_rst ());
+      "CLOSED, FIN+ACK 1",     closed, rcv_fin_ack ~seq:s1 (),   closed, Some (exp_rst ());
+      "CLOSED, FIN+ACK 2",     closed, rcv_fin_ack ~seq:s2 (),   closed, Some (exp_rst ());
+    ]
 
 let listen =
   let rst = {
@@ -1794,7 +1829,7 @@ let test_edge =
     fin_at_the_right_edge_of_the_window ]
 
 let tests =
-  test_closed @ test_closed_window @
+  test_closed @
   test_listen @ test_listen_window @
   test_syn_sent @ test_syn_sent_window @
   test_syn_rcvd @ test_syn_rcvd_window @
