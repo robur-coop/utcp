@@ -650,10 +650,17 @@ let pp now ppf t =
 let start_listen t port = { t with listeners = IS.add port t.listeners }
 let stop_listen t port = { t with listeners = IS.remove port t.listeners }
 
+let ipv6_len = 40
+
 let empty
     ?(mtu= 1500) ?(tso_v4= 0) ?(tso_v6= 0)
     ?(sndbuf = Params.so_sndbuf) ?(rcvbuf= Params.so_rcvbuf)
     mk_notify id =
+  if mtu < ipv6_len + Params.tcp_hlen
+  then invalid_arg "MTU too small";
+  if (tso_v4 < ipv6_len + Params.tcp_hlen && tso_v4 <> 0)
+  || (tso_v6 < ipv6_len + Params.tcp_hlen && tso_v6 <> 0)
+  then invalid_arg "Invalid TSO{4,6} arguments";
   let t =
     {
       id ;
