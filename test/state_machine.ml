@@ -641,6 +641,7 @@ let test_established =
   and s2 = Sequence.addi initial_seq 70000
   in
   let s' = Sequence.incr rng_seq in
+  let s'' = Sequence.addi rng_seq 2 in
   List.map test_state_incoming_segment
     [
       (* name           ,      state , receive seg,          out state, out segment *)
@@ -658,15 +659,15 @@ let test_established =
       "ESTABLISHED, RST 0",         established, rcv_rst ~seq:s0 (),      established, None;
       "ESTABLISHED, RST 1",         established, rcv_rst ~seq:(Sequence.addi initial_seq 2) (),      established, Some (exp_ack ~seq:s' ());
       "ESTABLISHED, RST 2",         established, rcv_rst ~seq:s2 (),      established, None;
-      "ESTABLISHED, RST+ACK",       established, rcv_rst_ack ~seq:s1 (), tcp_listen, None;
-      "ESTABLISHED, RST+ACK, DATA", established, rcv_rst_ack ~seq:s1 ~payload (), tcp_listen, None;
-      "ESTABLISHED, RST+ACK 0",     established, rcv_rst_ack ~seq:s0 (),  established, None;
-      "ESTABLISHED, RST+ACK 1",     established, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) (),  established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, RST+ACK 2",     established, rcv_rst_ack ~seq:s2 (),  established, None;
-      "ESTABLISHED, RST+ACK'",       established, rcv_rst_ack ~seq:s1 ~ack:s' (), tcp_listen, None;
-      "ESTABLISHED, RST+ACK' 0",     established, rcv_rst_ack ~seq:s0 ~ack:s' (),  established, None;
-      "ESTABLISHED, RST+ACK' 1",     established, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s' (),  established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, RST+ACK' 2",     established, rcv_rst_ack ~seq:s2 ~ack:s' (),  established, None;
+      "ESTABLISHED, RST+ACK",       established, rcv_rst_ack ~seq:s1 ~ack:s' (), tcp_listen, None;
+      "ESTABLISHED, RST+ACK, DATA", established, rcv_rst_ack ~seq:s1 ~ack:s' ~payload (), tcp_listen, None;
+      "ESTABLISHED, RST+ACK 0",     established, rcv_rst_ack ~seq:s0 ~ack:s' (),  established, None;
+      "ESTABLISHED, RST+ACK 1",     established, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s' (),  established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, RST+ACK 2",     established, rcv_rst_ack ~seq:s2 ~ack:s' (),  established, None;
+      "ESTABLISHED, RST+ACK'",       established, rcv_rst_ack ~seq:s1 ~ack:s'' (), tcp_listen, None;
+      "ESTABLISHED, RST+ACK' 0",     established, rcv_rst_ack ~seq:s0 ~ack:s'' (),  established, None;
+      "ESTABLISHED, RST+ACK' 1",     established, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (),  established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, RST+ACK' 2",     established, rcv_rst_ack ~seq:s2 ~ack:s'' (),  established, None;
 
       "ESTABLISHED, SYN",           established, rcv_syn ~seq:s1 (),              established, Some (exp_ack ~seq:s' ());
       "ESTABLISHED, SYN, DATA",     established, rcv_syn ~seq:s1 ~payload (),     established, Some (exp_ack ~seq:s' ());
@@ -678,6 +679,10 @@ let test_established =
       "ESTABLISHED, SYN+ACK 0",     established, rcv_syn_ack ~seq:s0 ~ack:s' (),  established, Some (exp_ack ~seq:s' ());
       "ESTABLISHED, SYN+ACK 1",     established, rcv_syn_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s' (),  established, Some (exp_ack ~seq:s' ());
       "ESTABLISHED, SYN+ACK 2",     established, rcv_syn_ack ~seq:s2 ~ack:s' (),  established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN+ACK'",       established, rcv_syn_ack ~seq:s1 ~ack:s'' (),  established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN+ACK' 0",     established, rcv_syn_ack ~seq:s0 ~ack:s'' (),  established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN+ACK' 1",     established, rcv_syn_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (),  established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN+ACK' 2",     established, rcv_syn_ack ~seq:s2 ~ack:s'' (),  established, Some (exp_ack ~seq:s' ());
 
       "ESTABLISHED, FIN",           established, rcv_fin ~seq:s1 (),               established, None;
       "ESTABLISHED, FIN, DATA",     established, rcv_fin ~seq:s1 ~payload (),      established, None;
@@ -689,6 +694,10 @@ let test_established =
       "ESTABLISHED, FIN+ACK 0",     established, rcv_fin_ack ~seq:s0 ~ack:s' (),   established, Some (exp_ack ~seq:s' ());
       "ESTABLISHED, FIN+ACK 1",     established, rcv_fin_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s' (), est_adj, Some (exp_ack ~seq:s' ()); (* TODO not sure about the out state here *)
       "ESTABLISHED, FIN+ACK 2",     established, rcv_fin_ack ~seq:s2 ~ack:s' (),   established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, FIN+ACK'",       established, rcv_fin_ack ~seq:s1 ~ack:s'' (),   established, Some (exp_ack ~seq:s' ~ack:s1 ());
+      "ESTABLISHED, FIN+ACK' 0",     established, rcv_fin_ack ~seq:s0 ~ack:s'' (),   established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, FIN+ACK' 1",     established, rcv_fin_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (), established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, FIN+ACK' 2",     established, rcv_fin_ack ~seq:s2 ~ack:s'' (),   established, Some (exp_ack ~seq:s' ());
     ]
 
 let to_fin_wait_1 ~now =
@@ -762,6 +771,17 @@ let test_fin_wait_1 =
     let conn' = { conn with control_block = cb ; tcp_state = Time_wait } in
     { fin_wait_1 with connections = State.CM.add quad conn' fin_wait_1.connections }
   in
+  let fin_wait_1_wl1 =
+    let conn = State.CM.find quad fin_wait_1.State.connections in
+    let cb = conn.control_block in
+    let cb = { cb with
+               snd_wl1 = Sequence.incr cb.snd_wl1 ;
+               snd_wnd = 0 ;
+             }
+    in
+    let conn' = { conn with control_block = cb } in
+    { fin_wait_1 with connections = State.CM.add quad conn' fin_wait_1.connections }
+  in
   let time_wait_shrink len =
     let conn = State.CM.find quad time_wait.State.connections in
     let cb = conn.control_block in
@@ -774,6 +794,18 @@ let test_fin_wait_1 =
     let conn' = { conn with control_block = cb; rcvq } in
     { time_wait with connections = State.CM.add quad conn' time_wait.connections }
   in
+  let closing =
+    let conn = State.CM.find quad fin_wait_1.State.connections in
+    let cb = conn.control_block in
+    let cb = { cb with
+               rcv_wnd = cb.rcv_wnd - 1;
+               rcv_nxt = Sequence.incr cb.rcv_nxt;
+               last_ack_sent = Sequence.incr cb.last_ack_sent;
+             }
+    in
+    let conn' = { conn with tcp_state = Closing ; control_block = cb } in
+    { fin_wait_1 with connections = State.CM.add quad conn' fin_wait_1.connections }
+  in
   let payload = String.make 20 '\000' in
   let s0 = Sequence.zero
   and s1 = Sequence.incr initial_seq
@@ -781,6 +813,7 @@ let test_fin_wait_1 =
   in
   let s' = Sequence.incr rng_seq in
   let s'' = Sequence.addi rng_seq 2 in
+  let s''' = Sequence.addi rng_seq 3 in
   List.map test_state_incoming_segment
     [
       (* name           ,      state , receive seg,          out state, out segment *)
@@ -798,15 +831,19 @@ let test_fin_wait_1 =
       "FIN WAIT 1, RST 0",         fin_wait_1, rcv_rst ~seq:s0 (),      fin_wait_1, None;
       "FIN WAIT 1, RST 1",         fin_wait_1, rcv_rst ~seq:(Sequence.addi initial_seq 2) (),      fin_wait_1, Some (exp_ack ~seq:s'' ());
       "FIN WAIT 1, RST 2",         fin_wait_1, rcv_rst ~seq:s2 (),      fin_wait_1, None;
-      "FIN WAIT 1, RST+ACK",       fin_wait_1, rcv_rst_ack ~seq:s1 (), tcp_listen, None;
-      "FIN WAIT 1, RST+ACK, DATA", fin_wait_1, rcv_rst_ack ~seq:s1 ~payload (), tcp_listen, None;
-      "FIN WAIT 1, RST+ACK 0",     fin_wait_1, rcv_rst_ack ~seq:s0 (),  fin_wait_1, None;
-      "FIN WAIT 1, RST+ACK 1",     fin_wait_1, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 1, RST+ACK 2",     fin_wait_1, rcv_rst_ack ~seq:s2 (),  fin_wait_1, None;
-      "FIN WAIT 1, RST+ACK'",       fin_wait_1, rcv_rst_ack ~seq:s1 ~ack:s'' (), tcp_listen, None;
-      "FIN WAIT 1, RST+ACK' 0",     fin_wait_1, rcv_rst_ack ~seq:s0 ~ack:s'' (),  fin_wait_1, None;
-      "FIN WAIT 1, RST+ACK' 1",     fin_wait_1, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 1, RST+ACK' 2",     fin_wait_1, rcv_rst_ack ~seq:s2 ~ack:s'' (),  fin_wait_1, None;
+      "FIN WAIT 1, RST+ACK",       fin_wait_1, rcv_rst_ack ~seq:s1 ~ack:s'' (), tcp_listen, None;
+      "FIN WAIT 1, RST+ACK, DATA", fin_wait_1, rcv_rst_ack ~seq:s1 ~ack:s'' ~payload (), tcp_listen, None;
+      "FIN WAIT 1, RST+ACK 0",     fin_wait_1, rcv_rst_ack ~seq:s0 ~ack:s'' (),  fin_wait_1, None;
+      "FIN WAIT 1, RST+ACK 1",     fin_wait_1, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, RST+ACK 2",     fin_wait_1, rcv_rst_ack ~seq:s2 ~ack:s'' (),  fin_wait_1, None;
+      "FIN WAIT 1, RST+ACK'",       fin_wait_1, rcv_rst_ack ~seq:s1 ~ack:s''' (), tcp_listen, None;
+      "FIN WAIT 1, RST+ACK' 0",     fin_wait_1, rcv_rst_ack ~seq:s0 ~ack:s''' (),  fin_wait_1, None;
+      "FIN WAIT 1, RST+ACK' 1",     fin_wait_1, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s''' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, RST+ACK' 2",     fin_wait_1, rcv_rst_ack ~seq:s2 ~ack:s''' (),  fin_wait_1, None;
+      "FIN WAIT 1, RST+ACK.",       fin_wait_1, rcv_rst_ack ~seq:s1 ~ack:s' (), tcp_listen, None;
+      "FIN WAIT 1, RST+ACK. 0",     fin_wait_1, rcv_rst_ack ~seq:s0 ~ack:s' (),  fin_wait_1, None;
+      "FIN WAIT 1, RST+ACK. 1",     fin_wait_1, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, RST+ACK. 2",     fin_wait_1, rcv_rst_ack ~seq:s2 ~ack:s' (),  fin_wait_1, None;
 
       (* TODO unsure why SYN/SYN,DATA/SYN1 are different from SYN0/SYN2 *)
       "FIN WAIT 1, SYN",           fin_wait_1, rcv_syn ~seq:s1 (),              fin_wait_1, Some (exp_ack ~seq:s'' ());
@@ -819,8 +856,16 @@ let test_fin_wait_1 =
       "FIN WAIT 1, SYN+ACK 0",     fin_wait_1, rcv_syn_ack ~seq:s0 ~ack:s'' (),  fin_wait_1, Some (exp_fin_ack ~seq:s' ());
       "FIN WAIT 1, SYN+ACK 1",     fin_wait_1, rcv_syn_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
       "FIN WAIT 1, SYN+ACK 2",     fin_wait_1, rcv_syn_ack ~seq:s2 ~ack:s'' (),  fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, SYN+ACK'",       fin_wait_1, rcv_syn_ack ~seq:s1 ~ack:s''' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, SYN+ACK' 0",     fin_wait_1, rcv_syn_ack ~seq:s0 ~ack:s''' (),  fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, SYN+ACK' 1",     fin_wait_1, rcv_syn_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s''' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, SYN+ACK' 2",     fin_wait_1, rcv_syn_ack ~seq:s2 ~ack:s''' (),  fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, SYN+ACK.",       fin_wait_1, rcv_syn_ack ~seq:s1 ~ack:s' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, SYN+ACK. 0",     fin_wait_1, rcv_syn_ack ~seq:s0 ~ack:s' (),  fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, SYN+ACK. 1",     fin_wait_1, rcv_syn_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, SYN+ACK. 2",     fin_wait_1, rcv_syn_ack ~seq:s2 ~ack:s' (),  fin_wait_1, Some (exp_fin_ack ~seq:s' ());
 
-      (* TODO strange FIN 0/FIN 2/FIN+ACK 1 - and no closing (FIN+ACK-1) *)
+      (* TODO strange FIN 0/FIN 2/FIN+ACK 1 - and no closing (FIN+ACK. 1) *)
       "FIN WAIT 1, FIN",           fin_wait_1, rcv_fin ~seq:s1 (),               fin_wait_1, None;
       "FIN WAIT 1, FIN, DATA",     fin_wait_1, rcv_fin ~seq:s1 ~payload (),      fin_wait_1, None;
       "FIN WAIT 1, FIN 0",         fin_wait_1, rcv_fin ~seq:s0 (),       fin_wait_1, Some (exp_fin_ack ~seq:s' ());
@@ -831,6 +876,14 @@ let test_fin_wait_1 =
       "FIN WAIT 1, FIN+ACK 0",     fin_wait_1, rcv_fin_ack ~seq:s0 ~ack:s'' (),   fin_wait_1, Some (exp_fin_ack ~seq:s' ());
       "FIN WAIT 1, FIN+ACK 1",     fin_wait_1, rcv_fin_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (), fin_wait_2_wl1, Some (exp_ack ~seq:s'' ()); (* TODO not sure about the out state here *)
       "FIN WAIT 1, FIN+ACK 2",     fin_wait_1, rcv_fin_ack ~seq:s2 ~ack:s'' (),   fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN+ACK'",       fin_wait_1, rcv_fin_ack ~seq:s1 ~ack:s''' (),   fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN+ACK' 0",     fin_wait_1, rcv_fin_ack ~seq:s0 ~ack:s''' (),   fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN+ACK' 1",     fin_wait_1, rcv_fin_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s''' (), fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN+ACK' 2",     fin_wait_1, rcv_fin_ack ~seq:s2 ~ack:s''' (),   fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN+ACK.",       fin_wait_1, rcv_fin_ack ~seq:s1 ~ack:s' (),   closing, Some (exp_fin_ack ~seq:s' ~ack:(Sequence.addi initial_seq 2) ());
+      "FIN WAIT 1, FIN+ACK. 0",     fin_wait_1, rcv_fin_ack ~seq:s0 ~ack:s' (),   fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN+ACK. 1",     fin_wait_1, rcv_fin_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s' (), fin_wait_1_wl1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN+ACK. 2",     fin_wait_1, rcv_fin_ack ~seq:s2 ~ack:s' (),   fin_wait_1, Some (exp_fin_ack ~seq:s' ());
     ]
 
 let to_fin_wait_2 ~now =
@@ -842,87 +895,236 @@ let to_fin_wait_2 ~now =
   fw2
 
 let test_fin_wait_2 =
-  let fw2 = to_fin_wait_2 ~now:(Mtime.of_uint64_ns 0L) in
-  let seg = { basic_seg with src_port = listen_port ; dst_port = src_port ; window = 65535 } in
-  let states tcp =
-    let time_wait =
-      let conn = State.CM.find quad tcp.State.connections in
-      let cb = conn.control_block in
-      let cb = { cb with
-                 snd_wnd = 0 ;
-                 snd_cwnd = 2680 ;
-                 rcv_nxt = Sequence.incr cb.rcv_nxt ;
-                 rcv_wnd = cb.rcv_wnd - 1 ;
-                 last_ack_sent = Sequence.incr cb.last_ack_sent ;
-                 tt_rexmt = None ;
-                 tt_2msl = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60)) ;
-                 tt_fin_wait_2 = None ;
-                 t_rttinf = rttinf1 ;
-                 t_rttseg = None }
-      in
-      let conn' = { conn with control_block = cb ; tcp_state = Time_wait } in
-      { tcp with connections = State.CM.add quad conn' tcp.connections }
+  let fin_wait_2 = to_fin_wait_2 ~now:(Mtime.of_uint64_ns 0L) in
+  let time_wait =
+    let conn = State.CM.find quad fin_wait_2.State.connections in
+    let cb = conn.control_block in
+    let tt_2msl =
+      Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60))
     in
-    let ch_ack =
-      { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.incr initial_seq) }
+    let cb = { cb with
+               rcv_wnd = cb.rcv_wnd - 1;
+               rcv_nxt = Sequence.incr cb.rcv_nxt;
+               last_ack_sent = Sequence.incr cb.last_ack_sent;
+               tt_2msl;
+               tt_fin_wait_2 = None;
+             }
     in
-    [
-      tcp, None ;
-      tcp, None ;
-      tcp_listen, None ;
-      tcp_listen, None ;
-      tcp, Some ch_ack ;
-      tcp, Some ch_ack ;
-      tcp (* TODO: should be time_wait! *), None ;
-      time_wait, Some { ch_ack with ack = Some (Sequence.addi initial_seq 2) } ;
-    ]
+    let conn' = { conn with tcp_state = Time_wait ; control_block = cb } in
+    { fin_wait_2 with connections = State.CM.add quad conn' fin_wait_2.connections }
   in
-  List.map2 (fun (name, seg) (cnt, tcp, reply) ->
-      "fin wait 2 " ^ string_of_int cnt, `Quick, fun () ->
-        Alcotest.check test_full_handle ("FIN_WAIT_2, seg " ^ name) (tcp, reply)
-          (Input.handle_segment fw2 (Mtime.of_uint64_ns 0L) quad seg))
-    (test_segs ~seq:(Sequence.incr initial_seq) (Sequence.addi rng_seq 2) "")
-    (List.mapi (fun idx (tcp, seg) ->
-         idx, tcp, match seg with None -> [] | Some s -> [ (my_ip, your_ip, s) ])
-        (states fw2))
+  let fin_wait_2_wl1 =
+    let conn = State.CM.find quad fin_wait_2.State.connections in
+    let cb = conn.control_block in
+    let cb = { cb with
+               snd_wl1 = Sequence.incr cb.snd_wl1 ;
+             }
+    in
+    let conn' = { conn with control_block = cb } in
+    { fin_wait_2 with connections = State.CM.add quad conn' fin_wait_2.connections }
+  in
+  let payload = String.make 20 '\000' in
+  let s0 = Sequence.zero
+  and s1 = Sequence.incr initial_seq
+  and s2 = Sequence.addi initial_seq 70000
+  in
+  let s'' = Sequence.addi rng_seq 2 in
+  let s''' = Sequence.addi rng_seq 3 in
+  let s'''' = Sequence.addi rng_seq 4 in
+  List.map test_state_incoming_segment
+    [
+      (* name           ,      state , receive seg,          out state, out segment *)
+      "FIN WAIT 2, NOTHING" ,      fin_wait_2, rcv_no ~seq:s1 (),          fin_wait_2, None;
+      "FIN WAIT 2, NO, DATA",      fin_wait_2, rcv_no ~seq:s1 ~payload (), fin_wait_2, None;
 
-let test_fin_wait_2_window =
-  let fw2 = to_fin_wait_2 ~now:(Mtime.of_uint64_ns 0L) in
-  let seg = { basic_seg with src_port = listen_port ; dst_port = src_port ; window = 65535 } in
-  let states tcp =
-    let tcp' =
-      let conn = State.CM.find quad tcp.State.connections in
-      let cb = conn.control_block in
-      let cb = { cb with snd_wl1 = Sequence.incr cb.snd_wl1 } in
-      let conn' = { conn with control_block = cb } in
-      { tcp with connections = State.CM.add quad conn' tcp.connections }
-    in
-    let ch_ack =
-      { seg with ack = Some (Sequence.incr initial_seq) ; seq = Sequence.addi rng_seq 2 }
-    in
-    [
-      (* RST *)
-      tcp, None ; tcp, None ;
-      tcp, Some ch_ack ; tcp, Some ch_ack ;
-      tcp, None ; tcp, None ;
-      (* SYN *)
-      tcp, Some ch_ack ; tcp, Some ch_ack ;
-      tcp, Some ch_ack ; tcp, Some ch_ack ;
-      tcp, Some ch_ack ; tcp, Some ch_ack ;
-      (* FIN *)
-      tcp, Some ch_ack ; tcp, Some ch_ack ;
-      tcp, None ; tcp', Some ch_ack ;
-      tcp, Some ch_ack ; tcp, Some ch_ack
+      "FIN WAIT 2, ACK",           fin_wait_2, rcv_ack ~seq:s1 ~ack:s''' (), fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, ACK-1",         fin_wait_2, rcv_ack ~seq:s1 ~ack:s'' (), fin_wait_2, None;
+      "FIN WAIT 2, ACK+1",         fin_wait_2, rcv_ack ~seq:s1 ~ack:(Sequence.addi rng_seq 4) (), fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, ACK, DATA",     fin_wait_2, rcv_ack ~seq:s1 ~ack:s''' ~payload (), fin_wait_2, Some (exp_ack ~seq:s'' ());
+
+      (* TODO again. RST without ACK - drop? *)
+      "FIN WAIT 2, RST",           fin_wait_2, rcv_rst ~seq:s1 (), tcp_listen, None;
+      "FIN WAIT 2, RST, DATA",     fin_wait_2, rcv_rst ~seq:s1 ~payload (), tcp_listen, None;
+      "FIN WAIT 2, RST 0",         fin_wait_2, rcv_rst ~seq:s0 (),      fin_wait_2, None;
+      "FIN WAIT 2, RST 1",         fin_wait_2, rcv_rst ~seq:(Sequence.addi initial_seq 2) (),      fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, RST 2",         fin_wait_2, rcv_rst ~seq:s2 (),      fin_wait_2, None;
+      "FIN WAIT 2, RST+ACK",       fin_wait_2, rcv_rst_ack ~seq:s1 ~ack:s''' (), tcp_listen, None;
+      "FIN WAIT 2, RST+ACK, DATA", fin_wait_2, rcv_rst_ack ~seq:s1 ~ack:s''' ~payload (), tcp_listen, None;
+      "FIN WAIT 2, RST+ACK 0",     fin_wait_2, rcv_rst_ack ~seq:s0 ~ack:s''' (),  fin_wait_2, None;
+      "FIN WAIT 2, RST+ACK 1",     fin_wait_2, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, RST+ACK 2",     fin_wait_2, rcv_rst_ack ~seq:s2 ~ack:s''' (),  fin_wait_2, None;
+      "FIN WAIT 2, RST+ACK'",       fin_wait_2, rcv_rst_ack ~seq:s1 ~ack:s'''' (), tcp_listen, None;
+      "FIN WAIT 2, RST+ACK' 0",     fin_wait_2, rcv_rst_ack ~seq:s0 ~ack:s'''' (),  fin_wait_2, None;
+      "FIN WAIT 2, RST+ACK' 1",     fin_wait_2, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, RST+ACK' 2",     fin_wait_2, rcv_rst_ack ~seq:s2 ~ack:s'''' (),  fin_wait_2, None;
+      "FIN WAIT 2, RST+ACK.",       fin_wait_2, rcv_rst_ack ~seq:s1 ~ack:s'' (), tcp_listen, None;
+      "FIN WAIT 2, RST+ACK. 0",     fin_wait_2, rcv_rst_ack ~seq:s0 ~ack:s'' (),  fin_wait_2, None;
+      "FIN WAIT 2, RST+ACK. 1",     fin_wait_2, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, RST+ACK. 2",     fin_wait_2, rcv_rst_ack ~seq:s2 ~ack:s'' (),  fin_wait_2, None;
+
+      "FIN WAIT 2, SYN",           fin_wait_2, rcv_syn ~seq:s1 (),              fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN, DATA",     fin_wait_2, rcv_syn ~seq:s1 ~payload (),     fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN 0",         fin_wait_2, rcv_syn ~seq:s0 (),      fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN 1",         fin_wait_2, rcv_syn ~seq:(Sequence.addi initial_seq 2) (),      fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN 2",         fin_wait_2, rcv_syn ~seq:s2 (),      fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN+ACK",       fin_wait_2, rcv_syn_ack ~seq:s1 ~ack:s''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN+ACK, DATA", fin_wait_2, rcv_syn_ack ~seq:s1 ~ack:s''' ~payload (), fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN+ACK 0",     fin_wait_2, rcv_syn_ack ~seq:s0 ~ack:s''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN+ACK 1",     fin_wait_2, rcv_syn_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN+ACK 2",     fin_wait_2, rcv_syn_ack ~seq:s2 ~ack:s''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN+ACK'",       fin_wait_2, rcv_syn_ack ~seq:s1 ~ack:s'''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN+ACK' 0",     fin_wait_2, rcv_syn_ack ~seq:s0 ~ack:s'''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN+ACK' 1",     fin_wait_2, rcv_syn_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN+ACK' 2",     fin_wait_2, rcv_syn_ack ~seq:s2 ~ack:s'''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN+ACK.",       fin_wait_2, rcv_syn_ack ~seq:s1 ~ack:s'' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN+ACK. 0",     fin_wait_2, rcv_syn_ack ~seq:s0 ~ack:s'' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN+ACK. 1",     fin_wait_2, rcv_syn_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN+ACK. 2",     fin_wait_2, rcv_syn_ack ~seq:s2 ~ack:s'' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
+
+      "FIN WAIT 2, FIN",           fin_wait_2, rcv_fin ~seq:s1 (),               fin_wait_2, None;
+      "FIN WAIT 2, FIN, DATA",     fin_wait_2, rcv_fin ~seq:s1 ~payload (),      fin_wait_2, None;
+      "FIN WAIT 2, FIN 0",         fin_wait_2, rcv_fin ~seq:s0 (),       fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN 1",         fin_wait_2, rcv_fin ~seq:(Sequence.addi initial_seq 2) (), fin_wait_2, None;
+      "FIN WAIT 2, FIN 2",         fin_wait_2, rcv_fin ~seq:s2 (),       fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN+ACK",       fin_wait_2, rcv_fin_ack ~seq:s1 ~ack:s''' (),           fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN+ACK, DATA", fin_wait_2, rcv_fin_ack ~seq:s1 ~ack:s''' ~payload (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN+ACK 0",     fin_wait_2, rcv_fin_ack ~seq:s0 ~ack:s''' (),   fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN+ACK 1",     fin_wait_2, rcv_fin_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s''' (), fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN+ACK 2",     fin_wait_2, rcv_fin_ack ~seq:s2 ~ack:s''' (),   fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN+ACK'",       fin_wait_2, rcv_fin_ack ~seq:s1 ~ack:s'''' (),           fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN+ACK' 0",     fin_wait_2, rcv_fin_ack ~seq:s0 ~ack:s'''' (),   fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN+ACK' 1",     fin_wait_2, rcv_fin_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'''' (), fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN+ACK' 2",     fin_wait_2, rcv_fin_ack ~seq:s2 ~ack:s'''' (),   fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN+ACK.",       fin_wait_2, rcv_fin_ack ~seq:s1 ~ack:s'' (),   time_wait, Some (exp_ack ~seq:s'' ~ack:(Sequence.addi initial_seq 2) ());
+      "FIN WAIT 2, FIN+ACK. 0",     fin_wait_2, rcv_fin_ack ~seq:s0 ~ack:s'' (),   fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN+ACK. 1",     fin_wait_2, rcv_fin_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (), fin_wait_2_wl1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN+ACK. 2",     fin_wait_2, rcv_fin_ack ~seq:s2 ~ack:s'' (),   fin_wait_2, Some (exp_ack ~seq:s'' ());
     ]
+
+let to_closing ~now =
+  let fw1 = to_fin_wait_1 ~now in
+  let seg = { basic_seg with
+              flag = Some `Fin ;
+              seq = Sequence.incr initial_seq ;
+              ack = Some rng_seq }
   in
-  List.map2 (fun (name, seg) (cnt, tcp, reply) ->
-      "window fin wait 2 " ^ string_of_int cnt, `Quick, fun () ->
-        Alcotest.check test_full_handle ("FIN WAIT 2, seg " ^ name) (tcp, reply)
-          (Input.handle_segment fw2 (Mtime.of_uint64_ns 0L) quad seg))
-    (window_segs ~seq:(Sequence.incr initial_seq) (Sequence.addi rng_seq 2))
-    (List.mapi (fun idx (tcp, seg) ->
-         idx, tcp, match seg with None -> [] | Some s -> [ (my_ip, your_ip, s) ])
-        (states fw2))
+  let c, _ = Input.handle_segment fw1 (Mtime.of_uint64_ns 0L) quad seg in
+  let conn = State.CM.find quad c.connections in
+  assert (conn.tcp_state = Closing);
+  c
+
+let test_closing =
+  let closing = to_closing ~now:(Mtime.of_uint64_ns 0L) in
+  let time_wait =
+    let conn = State.CM.find quad closing.State.connections in
+    let cb = conn.control_block in
+    let tt_2msl =
+      Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60))
+    in
+    let cb = { cb with
+               snd_una = Sequence.incr cb.snd_una;
+               snd_wl1 = Sequence.incr cb.snd_wl1;
+               snd_wl2 = Sequence.incr cb.snd_wl2;
+               snd_wnd = 0;
+               snd_cwnd = 2680;
+               rcv_wnd = cb.rcv_wnd + 1;
+               tt_rexmt = None;
+               tt_2msl;
+               t_rttinf = rttinf1;
+               t_rttseg = None;
+             }
+    in
+    let conn' = { conn with tcp_state = Time_wait ; control_block = cb } in
+    { closing with connections = State.CM.add quad conn' closing.connections }
+  in
+  let time_wait_wl1 =
+    let conn = State.CM.find quad time_wait.State.connections in
+    let cb = conn.control_block in
+    let cb = { cb with
+               snd_wl1 = Sequence.incr cb.snd_wl1 ;
+             }
+    in
+    let conn' = { conn with control_block = cb } in
+    { time_wait with connections = State.CM.add quad conn' time_wait.connections }
+  in
+  let payload = String.make 20 '\000' in
+  let s0 = Sequence.zero
+  and s1 = Sequence.addi initial_seq 2
+  and s2 = Sequence.addi initial_seq 70000
+  in
+  let s' = Sequence.addi rng_seq 1 in
+  let s'' = Sequence.addi rng_seq 2 in
+  let s''' = Sequence.addi rng_seq 3 in
+  let s'''' = Sequence.addi rng_seq 4 in
+  List.map test_state_incoming_segment
+    [
+      (* name           ,      state , receive seg,          out state, out segment *)
+      "CLOSING, NOTHING" ,      closing, rcv_no ~seq:s1 (),          closing, None;
+      "CLOSING, NO, DATA",      closing, rcv_no ~seq:s1 ~payload (), closing, None;
+
+      "CLOSING, ACK",           closing, rcv_ack ~seq:s1 ~ack:s''' (), closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, ACK-1",         closing, rcv_ack ~seq:s1 ~ack:s'' (), time_wait, None;
+      "CLOSING, ACK+1",         closing, rcv_ack ~seq:s1 ~ack:(Sequence.addi rng_seq 4) (), closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, ACK, DATA",     closing, rcv_ack ~seq:s1 ~ack:s''' ~payload (), closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+
+      (* TODO again. RST without ACK - drop? *)
+      "CLOSING, RST",           closing, rcv_rst ~seq:s1 (), tcp_listen, None;
+      "CLOSING, RST, DATA",     closing, rcv_rst ~seq:s1 ~payload (), tcp_listen, None;
+      "CLOSING, RST 0",         closing, rcv_rst ~seq:s0 (),      closing, None;
+      "CLOSING, RST 1",         closing, rcv_rst ~seq:(Sequence.addi initial_seq 3) (),      closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, RST 2",         closing, rcv_rst ~seq:s2 (),      closing, None;
+      "CLOSING, RST+ACK",       closing, rcv_rst_ack ~seq:s1 ~ack:s''' (), tcp_listen, None;
+      "CLOSING, RST+ACK, DATA", closing, rcv_rst_ack ~seq:s1 ~ack:s''' ~payload (), tcp_listen, None;
+      "CLOSING, RST+ACK 0",     closing, rcv_rst_ack ~seq:s0 ~ack:s''' (),  closing, None;
+      "CLOSING, RST+ACK 1",     closing, rcv_rst_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s''' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, RST+ACK 2",     closing, rcv_rst_ack ~seq:s2 ~ack:s''' (),  closing, None;
+      "CLOSING, RST+ACK'",       closing, rcv_rst_ack ~seq:s1 ~ack:s'''' (), tcp_listen, None;
+      "CLOSING, RST+ACK' 0",     closing, rcv_rst_ack ~seq:s0 ~ack:s'''' (),  closing, None;
+      "CLOSING, RST+ACK' 1",     closing, rcv_rst_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s'''' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, RST+ACK' 2",     closing, rcv_rst_ack ~seq:s2 ~ack:s'''' (),  closing, None;
+      "CLOSING, RST+ACK.",       closing, rcv_rst_ack ~seq:s1 ~ack:s'' (), tcp_listen, None;
+      "CLOSING, RST+ACK. 0",     closing, rcv_rst_ack ~seq:s0 ~ack:s'' (),  closing, None;
+      "CLOSING, RST+ACK. 1",     closing, rcv_rst_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s'' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, RST+ACK. 2",     closing, rcv_rst_ack ~seq:s2 ~ack:s'' (),  closing, None;
+
+      "CLOSING, SYN",           closing, rcv_syn ~seq:s1 (),              closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN, DATA",     closing, rcv_syn ~seq:s1 ~payload (),     closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN 0",         closing, rcv_syn ~seq:s0 (),      closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, SYN 1",         closing, rcv_syn ~seq:(Sequence.addi initial_seq 3) (),      closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN 2",         closing, rcv_syn ~seq:s2 (),      closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, SYN+ACK",       closing, rcv_syn_ack ~seq:s1 ~ack:s''' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN+ACK, DATA", closing, rcv_syn_ack ~seq:s1 ~ack:s''' ~payload (), closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN+ACK 0",     closing, rcv_syn_ack ~seq:s0 ~ack:s''' (),  closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, SYN+ACK 1",     closing, rcv_syn_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s''' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN+ACK 2",     closing, rcv_syn_ack ~seq:s2 ~ack:s''' (),  closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, SYN+ACK'",       closing, rcv_syn_ack ~seq:s1 ~ack:s'''' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN+ACK' 0",     closing, rcv_syn_ack ~seq:s0 ~ack:s'''' (),  closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, SYN+ACK' 1",     closing, rcv_syn_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s'''' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN+ACK' 2",     closing, rcv_syn_ack ~seq:s2 ~ack:s'''' (),  closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, SYN+ACK.",       closing, rcv_syn_ack ~seq:s1 ~ack:s'' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN+ACK. 0",     closing, rcv_syn_ack ~seq:s0 ~ack:s'' (),  closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, SYN+ACK. 1",     closing, rcv_syn_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s'' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN+ACK. 2",     closing, rcv_syn_ack ~seq:s2 ~ack:s'' (),  closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+
+      "CLOSING, FIN",           closing, rcv_fin ~seq:s1 (),               closing, None;
+      "CLOSING, FIN, DATA",     closing, rcv_fin ~seq:s1 ~payload (),      closing, None;
+      "CLOSING, FIN 0",         closing, rcv_fin ~seq:s0 (),       closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN 1",         closing, rcv_fin ~seq:(Sequence.addi initial_seq 3) (), closing, None;
+      "CLOSING, FIN 2",         closing, rcv_fin ~seq:s2 (),       closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN+ACK",       closing, rcv_fin_ack ~seq:s1 ~ack:s''' (),           closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN+ACK, DATA", closing, rcv_fin_ack ~seq:s1 ~ack:s''' ~payload (),  closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN+ACK 0",     closing, rcv_fin_ack ~seq:s0 ~ack:s''' (),   closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN+ACK 1",     closing, rcv_fin_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s''' (), closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN+ACK 2",     closing, rcv_fin_ack ~seq:s2 ~ack:s''' (),   closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN+ACK'",       closing, rcv_fin_ack ~seq:s1 ~ack:s'''' (),           closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN+ACK' 0",     closing, rcv_fin_ack ~seq:s0 ~ack:s'''' (),   closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN+ACK' 1",     closing, rcv_fin_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s'''' (), closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN+ACK' 2",     closing, rcv_fin_ack ~seq:s2 ~ack:s'''' (),   closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN+ACK.",       closing, rcv_fin_ack ~seq:s1 ~ack:s'' (),   time_wait, None;
+      "CLOSING, FIN+ACK. 0",     closing, rcv_fin_ack ~seq:s0 ~ack:s'' (),   closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN+ACK. 1",     closing, rcv_fin_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s'' (), time_wait_wl1, None;
+      "CLOSING, FIN+ACK. 2",     closing, rcv_fin_ack ~seq:s2 ~ack:s'' (),   closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+    ]
 
 let to_time_wait ~now =
   let fw1 = to_fin_wait_1 ~now in
@@ -1233,112 +1435,6 @@ let test_last_ack_window =
          idx, tcp, match seg with None -> [] | Some s -> [ (my_ip, your_ip, s) ])
         (states la))
 
-let to_closing ~now =
-  let fw1 = to_fin_wait_1 ~now in
-  let seg = { basic_seg with
-              flag = Some `Fin ;
-              seq = Sequence.incr initial_seq ;
-              ack = Some rng_seq }
-  in
-  let c, _ = Input.handle_segment fw1 (Mtime.of_uint64_ns 0L) quad seg in
-  let conn = State.CM.find quad c.connections in
-  assert (conn.tcp_state = Closing);
-  c
-
-let test_closing =
-  let c = to_closing ~now:(Mtime.of_uint64_ns 0L) in
-  let seg = { basic_seg with src_port = listen_port ; dst_port = src_port ; window = 65535 } in
-  let states tcp =
-    let tw =
-      let conn = State.CM.find quad tcp.State.connections in
-      let cb = conn.control_block in
-      let cb = { cb with
-                 snd_una = Sequence.incr cb.snd_una ;
-                 snd_wl1 = Sequence.incr cb.snd_wl1 ;
-                 snd_wl2 = Sequence.incr cb.snd_wl2 ;
-                 rcv_wnd = cb.rcv_wnd + 1 ;
-                 snd_wnd = 0 ;
-                 snd_cwnd = 2680 ;
-                 tt_rexmt = None ;
-                 tt_2msl = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60)) ;
-                 t_rttinf = rttinf1 ;
-                 t_rttseg = None }
-      in
-      let conn' = { conn with control_block = cb ; tcp_state = Time_wait } in
-      { tcp with connections = State.CM.add quad conn' tcp.connections }
-    in
-    let ch_ack =
-      { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.addi initial_seq 2) }
-    in
-    [
-      tcp, None ;
-      tw, None ;
-      tcp_listen, None ;
-      tcp_listen, None ;
-      tcp, Some ch_ack ;
-      tcp, Some ch_ack ;
-      tcp, None ;
-      tw, None ;
-    ]
-  in
-  List.map2 (fun (name, seg) (cnt, tcp, reply) ->
-      "closing " ^ string_of_int cnt, `Quick, fun () ->
-        Alcotest.check test_full_handle ("CLOSING, seg " ^ name) (tcp, reply)
-          (Input.handle_segment c (Mtime.of_uint64_ns 0L) quad seg))
-    (test_segs ~seq:(Sequence.addi initial_seq 2) (Sequence.addi rng_seq 2) "")
-    (List.mapi (fun idx (tcp, seg) ->
-         idx, tcp, match seg with None -> [] | Some s -> [ (my_ip, your_ip, s) ])
-        (states c))
-
-let test_closing_window =
-  let c = to_closing ~now:(Mtime.of_uint64_ns 0L) in
-  let seg = { basic_seg with src_port = listen_port ; dst_port = src_port ; window = 65535 } in
-  let states tcp =
-    let tw =
-      let conn = State.CM.find quad tcp.State.connections in
-      let cb = conn.control_block in
-      let cb = { cb with
-                 snd_una = Sequence.incr cb.snd_una ;
-                 snd_wl1 = Sequence.addi cb.snd_wl1 2 ;
-                 snd_wl2 = Sequence.incr cb.snd_wl2 ;
-                 rcv_wnd = cb.rcv_wnd + 1 ;
-                 snd_wnd = 0 ;
-                 snd_cwnd = 2680 ;
-                 tt_rexmt = None ;
-                 tt_2msl = Some (Timers.timer (Mtime.of_uint64_ns 0L) () (Duration.of_sec 60)) ;
-                 t_rttinf = rttinf1 ;
-                 t_rttseg = None }
-      in
-      let conn' = { conn with control_block = cb ; tcp_state = Time_wait } in
-      { tcp with connections = State.CM.add quad conn' tcp.connections }
-    in
-    let ch_ack =
-      { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 }
-    in
-    let fin = { ch_ack with flag = Some `Fin ; seq = Sequence.addi rng_seq 1 } in
-    [
-      (* RST *)
-      tcp, None ; tcp, None ;
-      tcp, Some ch_ack ; tcp, Some ch_ack ;
-      tcp, None ; tcp, None ;
-      (* SYN *)
-      tcp, Some fin ; tcp, Some fin ;
-      tcp, Some ch_ack ; tcp, Some ch_ack ;
-      tcp, Some fin ; tcp, Some fin ;
-      (* FIN *)
-      tcp, Some fin ; tcp, Some fin ;
-      tcp, None ; tw, None ;
-      tcp, Some fin ; tcp, Some fin ;
-    ]
-  in
-  List.map2 (fun (name, seg) (cnt, tcp, reply) ->
-      "window closing " ^ string_of_int cnt, `Quick, fun () ->
-        Alcotest.check test_full_handle ("CLOSING, seg " ^ name) (tcp, reply)
-          (Input.handle_segment c (Mtime.of_uint64_ns 0L) quad seg))
-    (window_segs ~seq:(Sequence.addi initial_seq 2) (Sequence.addi rng_seq 2))
-    (List.mapi (fun idx (tcp, seg) ->
-         idx, tcp, match seg with None -> [] | Some s -> [ (my_ip, your_ip, s) ])
-        (states c))
 
 let run_timers tcp now n =
   let rec go tcp drops outs = function
@@ -1749,9 +1845,9 @@ let tests =
   test_syn_rcvd @
   test_established @
   test_fin_wait_1 @
-  test_fin_wait_2 @ test_fin_wait_2_window @
+  test_fin_wait_2 @
+  test_closing @
   test_time_wait @ test_time_wait_window @
   test_close_wait @ test_close_wait_window @
   test_last_ack @ test_last_ack_window @
-  test_closing @ test_closing_window @
   test_window_probe @ test_teardown @ test_edge
