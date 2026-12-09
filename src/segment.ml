@@ -387,6 +387,9 @@ let tcp_output_really_helper now (src, src_port, dst, dst_port) window_probe con
     let mss = cb.State.t_maxseg in
     if cb.State.t_tso_max = 0 || mss < cb.State.t_device_mss then mss
     else Int.max mss (cb.State.t_tso_max / mss * mss)
+    (* NOTE(dinosaure): here, we pad and send full segments ([mss] bytes)
+       as FreeBSD does here in the TSO mode:
+       https://github.com/freebsd/freebsd-src/blob/34b0e01a4e844573cc3b0b1dc2078237d16f7f68/sys/netinet/tcp_output.c#L935 *)
   in
   let data_to_send, more_data_could_be_sent =
     let data' =
