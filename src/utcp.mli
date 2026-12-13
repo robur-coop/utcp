@@ -366,5 +366,6 @@ module Checksum = Checksum
 module Rope = Rope
 module Subr : sig
   val start_tt_rexmt : Mtime.t -> int -> bool -> State.rttinf -> ((State.rexmtmode * int) * Mtime.t) option
+  val start_tt_persist : Mtime.t -> int -> State.rttinf -> ((State.rexmtmode * int) * Mtime.t) option
 end
 (**/**)
