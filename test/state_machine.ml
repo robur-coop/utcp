@@ -287,45 +287,45 @@ let test_closed =
   in
   List.map test_state_incoming_segment
     [
-      (* name           ,      state , receive seg,          out state, out segment *)
-      "CLOSED, NOTHING" ,      closed, rcv_no (),               closed, Some (exp_rst_ack ~seq:s0 ());
-      "CLOSED, NO, DATA",      closed, rcv_no ~payload (),      closed, Some (exp_rst_ack ~ack:(Sequence.addi initial_seq plen) ~seq:Sequence.zero ());
+      (* name           ,      state , receive seg,              out state, out segment *)
+      "CLOSED, NOTHING" ,       closed, rcv_no (),               closed, Some (exp_rst_ack ~seq:s0 ());
+      "CLOSED, NO, DATA",       closed, rcv_no ~payload (),      closed, Some (exp_rst_ack ~ack:(Sequence.addi initial_seq plen) ~seq:Sequence.zero ());
 
-      "CLOSED, ACK",           closed, rcv_ack (),              closed, Some (exp_rst ());
-      "CLOSED, ACK, DATA",     closed, rcv_ack ~payload (),     closed, Some (exp_rst ());
+      "CLOSED, ACK",            closed, rcv_ack (),              closed, Some (exp_rst ());
+      "CLOSED, ACK, DATA",      closed, rcv_ack ~payload (),     closed, Some (exp_rst ());
 
-      "CLOSED, RST",           closed, rcv_rst (),              closed, None;
-      "CLOSED, RST, DATA",     closed, rcv_rst ~payload (),     closed, None;
-      "CLOSED, RST 0",         closed, rcv_rst ~seq:s0 (),      closed, None;
-      "CLOSED, RST 1",         closed, rcv_rst ~seq:s1 (),      closed, None;
-      "CLOSED, RST 2",         closed, rcv_rst ~seq:s2 (),      closed, None;
-      "CLOSED, RST+ACK",       closed, rcv_rst_ack (),          closed, None;
-      "CLOSED, RST+ACK, DATA", closed, rcv_rst_ack ~payload (), closed, None;
-      "CLOSED, RST+ACK 0",     closed, rcv_rst_ack ~seq:s0 (),  closed, None;
-      "CLOSED, RST+ACK 1",     closed, rcv_rst_ack ~seq:s1 (),  closed, None;
-      "CLOSED, RST+ACK 2",     closed, rcv_rst_ack ~seq:s2 (),  closed, None;
+      "CLOSED, RST",            closed, rcv_rst (),              closed, None;
+      "CLOSED, RST, DATA",      closed, rcv_rst ~payload (),     closed, None;
+      "CLOSED, RST SEQ0",       closed, rcv_rst ~seq:s0 (),      closed, None;
+      "CLOSED, RST SEQ+",       closed, rcv_rst ~seq:s1 (),      closed, None;
+      "CLOSED, RST SEQ70k",     closed, rcv_rst ~seq:s2 (),      closed, None;
+      "CLOSED, RST ACK",        closed, rcv_rst_ack (),          closed, None;
+      "CLOSED, RST ACK, DATA",  closed, rcv_rst_ack ~payload (), closed, None;
+      "CLOSED, RST ACK SEQ0",   closed, rcv_rst_ack ~seq:s0 (),  closed, None;
+      "CLOSED, RST ACK SEQ+",   closed, rcv_rst_ack ~seq:s1 (),  closed, None;
+      "CLOSED, RST ACK SEQ70k", closed, rcv_rst_ack ~seq:s2 (),  closed, None;
 
-      "CLOSED, SYN",           closed, rcv_syn (),               closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.incr initial_seq) ());
-      "CLOSED, SYN, DATA",     closed, rcv_syn ~payload (),      closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.addi initial_seq (plen + 1)) ());
-      "CLOSED, SYN 0",         closed, rcv_syn ~seq:s0 (),       closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.incr s0) ());
-      "CLOSED, SYN 1",         closed, rcv_syn ~seq:s1 (),       closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.addi initial_seq 2) ());
-      "CLOSED, SYN 2",         closed, rcv_syn ~seq:s2 (),       closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.of_int32 70043l) ());
-      "CLOSED, SYN+ACK",       closed, rcv_syn_ack (),           closed, Some (exp_rst ());
-      "CLOSED, SYN+ACK, DATA", closed, rcv_syn_ack ~payload (),  closed, Some (exp_rst ());
-      "CLOSED, SYN+ACK 0",     closed, rcv_syn_ack ~seq:s0 (),   closed, Some (exp_rst ());
-      "CLOSED, SYN+ACK 1",     closed, rcv_syn_ack ~seq:s1 (),   closed, Some (exp_rst ());
-      "CLOSED, SYN+ACK 2",     closed, rcv_syn_ack ~seq:s2 (),   closed, Some (exp_rst ());
+      "CLOSED, SYN",            closed, rcv_syn (),              closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.incr initial_seq) ());
+      "CLOSED, SYN, DATA",      closed, rcv_syn ~payload (),     closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.addi initial_seq (plen + 1)) ());
+      "CLOSED, SYN SEQ0",       closed, rcv_syn ~seq:s0 (),      closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.incr s0) ());
+      "CLOSED, SYN SEQ+",       closed, rcv_syn ~seq:s1 (),      closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.addi initial_seq 2) ());
+      "CLOSED, SYN SEQ70k",     closed, rcv_syn ~seq:s2 (),      closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.of_int32 70043l) ());
+      "CLOSED, SYN ACK",        closed, rcv_syn_ack (),          closed, Some (exp_rst ());
+      "CLOSED, SYN ACK, DATA",  closed, rcv_syn_ack ~payload (), closed, Some (exp_rst ());
+      "CLOSED, SYN ACK SEQ0",   closed, rcv_syn_ack ~seq:s0 (),  closed, Some (exp_rst ());
+      "CLOSED, SYN ACK SEQ+",   closed, rcv_syn_ack ~seq:s1 (),  closed, Some (exp_rst ());
+      "CLOSED, SYN ACK SEQ70k", closed, rcv_syn_ack ~seq:s2 (),  closed, Some (exp_rst ());
 
-      "CLOSED, FIN",           closed, rcv_fin (),               closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.incr initial_seq) ());
-      "CLOSED, FIN, DATA",     closed, rcv_fin ~payload (),      closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.addi initial_seq (plen + 1)) ());
-      "CLOSED, FIN 0",         closed, rcv_fin ~seq:s0 (),       closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.incr s0) ());
-      "CLOSED, FIN 1",         closed, rcv_fin ~seq:s1 (),       closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.addi initial_seq 2) ());
-      "CLOSED, FIN 2",         closed, rcv_fin ~seq:s2 (),       closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.of_int32 70043l) ());
-      "CLOSED, FIN+ACK",       closed, rcv_fin_ack (),           closed, Some (exp_rst ());
-      "CLOSED, FIN+ACK, DATA", closed, rcv_fin_ack ~payload (),  closed, Some (exp_rst ());
-      "CLOSED, FIN+ACK 0",     closed, rcv_fin_ack ~seq:s0 (),   closed, Some (exp_rst ());
-      "CLOSED, FIN+ACK 1",     closed, rcv_fin_ack ~seq:s1 (),   closed, Some (exp_rst ());
-      "CLOSED, FIN+ACK 2",     closed, rcv_fin_ack ~seq:s2 (),   closed, Some (exp_rst ());
+      "CLOSED, FIN",            closed, rcv_fin (),              closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.incr initial_seq) ());
+      "CLOSED, FIN, DATA",      closed, rcv_fin ~payload (),     closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.addi initial_seq (plen + 1)) ());
+      "CLOSED, FIN SEQ0",       closed, rcv_fin ~seq:s0 (),      closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.incr s0) ());
+      "CLOSED, FIN SEQ+",       closed, rcv_fin ~seq:s1 (),      closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.addi initial_seq 2) ());
+      "CLOSED, FIN SEQ70k",     closed, rcv_fin ~seq:s2 (),      closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.of_int32 70043l) ());
+      "CLOSED, FIN ACK",        closed, rcv_fin_ack (),          closed, Some (exp_rst ());
+      "CLOSED, FIN ACK, DATA",  closed, rcv_fin_ack ~payload (), closed, Some (exp_rst ());
+      "CLOSED, FIN ACK SEQ0",   closed, rcv_fin_ack ~seq:s0 (),  closed, Some (exp_rst ());
+      "CLOSED, FIN ACK SEQ+",   closed, rcv_fin_ack ~seq:s1 (),  closed, Some (exp_rst ());
+      "CLOSED, FIN ACK SEQ70k", closed, rcv_fin_ack ~seq:s2 (),  closed, Some (exp_rst ());
     ]
 
 let test_listen =
@@ -364,45 +364,45 @@ let test_listen =
   in
   List.map test_state_incoming_segment
     [
-      (* name           ,      state , receive seg,          out state, out segment *)
-      "LISTEN, NOTHING" ,      listen, rcv_no (),               listen, None;
-      "LISTEN, NO, DATA",      listen, rcv_no ~payload (),      listen, None;
+      (* name           ,       state , receive seg,             out state, out segment *)
+      "LISTEN, NOTHING" ,       listen, rcv_no (),               listen, None;
+      "LISTEN, NO, DATA",       listen, rcv_no ~payload (),      listen, None;
 
-      "LISTEN, ACK",           listen, rcv_ack (),              listen, Some (exp_rst ());
-      "LISTEN, ACK, DATA",     listen, rcv_ack ~payload (),     listen, Some (exp_rst ());
+      "LISTEN, ACK",            listen, rcv_ack (),              listen, Some (exp_rst ());
+      "LISTEN, ACK, DATA",      listen, rcv_ack ~payload (),     listen, Some (exp_rst ());
 
-      "LISTEN, RST",           listen, rcv_rst (),              listen, None;
-      "LISTEN, RST, DATA",     listen, rcv_rst ~payload (),     listen, None;
-      "LISTEN, RST 0",         listen, rcv_rst ~seq:s0 (),      listen, None;
-      "LISTEN, RST 1",         listen, rcv_rst ~seq:s1 (),      listen, None;
-      "LISTEN, RST 2",         listen, rcv_rst ~seq:s2 (),      listen, None;
-      "LISTEN, RST+ACK",       listen, rcv_rst_ack (),          listen, None;
-      "LISTEN, RST+ACK, DATA", listen, rcv_rst_ack ~payload (), listen, None;
-      "LISTEN, RST+ACK 0",     listen, rcv_rst_ack ~seq:s0 (),  listen, None;
-      "LISTEN, RST+ACK 1",     listen, rcv_rst_ack ~seq:s1 (),  listen, None;
-      "LISTEN, RST+ACK 2",     listen, rcv_rst_ack ~seq:s2 (),  listen, None;
+      "LISTEN, RST",            listen, rcv_rst (),              listen, None;
+      "LISTEN, RST, DATA",      listen, rcv_rst ~payload (),     listen, None;
+      "LISTEN, RST SEQ0",       listen, rcv_rst ~seq:s0 (),      listen, None;
+      "LISTEN, RST SEQ+",       listen, rcv_rst ~seq:s1 (),      listen, None;
+      "LISTEN, RST SEQ70k",     listen, rcv_rst ~seq:s2 (),      listen, None;
+      "LISTEN, RST ACK",        listen, rcv_rst_ack (),          listen, None;
+      "LISTEN, RST ACK, DATA",  listen, rcv_rst_ack ~payload (), listen, None;
+      "LISTEN, RST ACK SEQ0",   listen, rcv_rst_ack ~seq:s0 (),  listen, None;
+      "LISTEN, RST ACK SEQ+",   listen, rcv_rst_ack ~seq:s1 (),  listen, None;
+      "LISTEN, RST ACK SEQ70k", listen, rcv_rst_ack ~seq:s2 (),  listen, None;
 
-      "LISTEN, SYN",           listen, rcv_syn (),             syn_rcvd (), Some (exp_syn_ack ());
-      "LISTEN, SYN, DATA",     listen, rcv_syn ~payload (),    syn_rcvd (), Some (exp_syn_ack ());
-      "LISTEN, SYN 0",         listen, rcv_syn ~seq:s0 (),     syn_rcvd ~irs:s0 (), Some (exp_syn_ack ~ack:(Sequence.incr s0) ());
-      "LISTEN, SYN 1",         listen, rcv_syn ~seq:s1 (),     syn_rcvd ~irs:s1 (), Some (exp_syn_ack ~ack:(Sequence.addi initial_seq 2) ());
-      "LISTEN, SYN 2",         listen, rcv_syn ~seq:s2 (),     syn_rcvd ~irs:s2 (), Some (exp_syn_ack ~ack:(Sequence.of_int32 70043l) ());
-      "LISTEN, SYN+ACK",       listen, rcv_syn_ack (),           listen, Some (exp_rst ());
-      "LISTEN, SYN+ACK, DATA", listen, rcv_syn_ack ~payload (),  listen, Some (exp_rst ());
-      "LISTEN, SYN+ACK 0",     listen, rcv_syn_ack ~seq:s0 (),   listen, Some (exp_rst ());
-      "LISTEN, SYN+ACK 1",     listen, rcv_syn_ack ~seq:s1 (),   listen, Some (exp_rst ());
-      "LISTEN, SYN+ACK 2",     listen, rcv_syn_ack ~seq:s2 (),   listen, Some (exp_rst ());
+      "LISTEN, SYN",            listen, rcv_syn (),              syn_rcvd (), Some (exp_syn_ack ());
+      "LISTEN, SYN, DATA",      listen, rcv_syn ~payload (),     syn_rcvd (), Some (exp_syn_ack ());
+      "LISTEN, SYN SEQ0",       listen, rcv_syn ~seq:s0 (),      syn_rcvd ~irs:s0 (), Some (exp_syn_ack ~ack:(Sequence.incr s0) ());
+      "LISTEN, SYN SEQ+",       listen, rcv_syn ~seq:s1 (),      syn_rcvd ~irs:s1 (), Some (exp_syn_ack ~ack:(Sequence.addi initial_seq 2) ());
+      "LISTEN, SYN SEQ70k",     listen, rcv_syn ~seq:s2 (),      syn_rcvd ~irs:s2 (), Some (exp_syn_ack ~ack:(Sequence.of_int32 70043l) ());
+      "LISTEN, SYN ACK",        listen, rcv_syn_ack (),          listen, Some (exp_rst ());
+      "LISTEN, SYN ACK, DATA",  listen, rcv_syn_ack ~payload (), listen, Some (exp_rst ());
+      "LISTEN, SYN ACK SEQ0",   listen, rcv_syn_ack ~seq:s0 (),  listen, Some (exp_rst ());
+      "LISTEN, SYN ACK SEQ+",   listen, rcv_syn_ack ~seq:s1 (),  listen, Some (exp_rst ());
+      "LISTEN, SYN ACK SEQ70k", listen, rcv_syn_ack ~seq:s2 (),  listen, Some (exp_rst ());
 
-      "LISTEN, FIN",           listen, rcv_fin (),               listen, None;
-      "LISTEN, FIN, DATA",     listen, rcv_fin ~payload (),      listen, None;
-      "LISTEN, FIN 0",         listen, rcv_fin ~seq:s0 (),       listen, None;
-      "LISTEN, FIN 1",         listen, rcv_fin ~seq:s1 (),       listen, None;
-      "LISTEN, FIN 2",         listen, rcv_fin ~seq:s2 (),       listen, None;
-      "LISTEN, FIN+ACK",       listen, rcv_fin_ack (),           listen, Some (exp_rst ());
-      "LISTEN, FIN+ACK, DATA", listen, rcv_fin_ack ~payload (),  listen, Some (exp_rst ());
-      "LISTEN, FIN+ACK 0",     listen, rcv_fin_ack ~seq:s0 (),   listen, Some (exp_rst ());
-      "LISTEN, FIN+ACK 1",     listen, rcv_fin_ack ~seq:s1 (),   listen, Some (exp_rst ());
-      "LISTEN, FIN+ACK 2",     listen, rcv_fin_ack ~seq:s2 (),   listen, Some (exp_rst ());
+      "LISTEN, FIN",            listen, rcv_fin (),              listen, None;
+      "LISTEN, FIN, DATA",      listen, rcv_fin ~payload (),     listen, None;
+      "LISTEN, FIN SEQ0",       listen, rcv_fin ~seq:s0 (),      listen, None;
+      "LISTEN, FIN SEQ+",       listen, rcv_fin ~seq:s1 (),      listen, None;
+      "LISTEN, FIN SEQ70k",     listen, rcv_fin ~seq:s2 (),      listen, None;
+      "LISTEN, FIN ACK",        listen, rcv_fin_ack (),          listen, Some (exp_rst ());
+      "LISTEN, FIN ACK, DATA",  listen, rcv_fin_ack ~payload (), listen, Some (exp_rst ());
+      "LISTEN, FIN ACK SEQ0",   listen, rcv_fin_ack ~seq:s0 (),  listen, Some (exp_rst ());
+      "LISTEN, FIN ACK SEQ+",   listen, rcv_fin_ack ~seq:s1 (),  listen, Some (exp_rst ());
+      "LISTEN, FIN ACK SEQ70k", listen, rcv_fin_ack ~seq:s2 (),  listen, Some (exp_rst ());
     ]
 
 let rttinf1 = State.{
@@ -462,46 +462,46 @@ let test_syn_sent =
   let s' = Sequence.incr rng_seq in
   List.map test_state_incoming_segment
     [
-      (* name           ,      state , receive seg,          out state, out segment *)
-      "SYN SENT, NOTHING" ,      syn_sent, rcv_no (),               syn_sent, None;
-      "SYN SENT, NO, DATA",      syn_sent, rcv_no ~payload (),      syn_sent, None;
+      (* name           ,           state , receive seg,                     out state, out segment *)
+      "SYN SENT, NOTHING" ,       syn_sent, rcv_no (),                       syn_sent, None;
+      "SYN SENT, NO, DATA",       syn_sent, rcv_no ~payload (),              syn_sent, None;
 
-      "SYN SENT, ACK",           syn_sent, rcv_ack (),              syn_sent, None;
-      "SYN SENT, ACK, DATA",     syn_sent, rcv_ack ~payload (),     syn_sent, None;
+      "SYN SENT, ACK",            syn_sent, rcv_ack (),                      syn_sent, None;
+      "SYN SENT, ACK, DATA",      syn_sent, rcv_ack ~payload (),             syn_sent, None;
 
-      "SYN SENT, RST",           syn_sent, rcv_rst (),              syn_sent, None;
-      "SYN SENT, RST, DATA",     syn_sent, rcv_rst ~payload (),     syn_sent, None;
-      "SYN SENT, RST 0",         syn_sent, rcv_rst ~seq:s0 (),      syn_sent, None;
-      "SYN SENT, RST 1",         syn_sent, rcv_rst ~seq:s1 (),      syn_sent, None;
-      "SYN SENT, RST 2",         syn_sent, rcv_rst ~seq:s2 (),      syn_sent, None;
-      "SYN SENT, RST+ACK",       syn_sent, rcv_rst_ack (),          syn_sent, None;
-      "SYN SENT, RST+ACK, DATA", syn_sent, rcv_rst_ack ~payload (), syn_sent, None;
-      "SYN SENT, RST+ACK 0",     syn_sent, rcv_rst_ack ~seq:s0 (),  syn_sent, None;
-      "SYN SENT, RST+ACK 1",     syn_sent, rcv_rst_ack ~seq:s1 (),  syn_sent, None;
-      "SYN SENT, RST+ACK 2",     syn_sent, rcv_rst_ack ~seq:s2 (),  syn_sent, None;
+      "SYN SENT, RST",            syn_sent, rcv_rst (),                      syn_sent, None;
+      "SYN SENT, RST, DATA",      syn_sent, rcv_rst ~payload (),             syn_sent, None;
+      "SYN SENT, RST SEQ0",       syn_sent, rcv_rst ~seq:s0 (),              syn_sent, None;
+      "SYN SENT, RST SEQ+",       syn_sent, rcv_rst ~seq:s1 (),              syn_sent, None;
+      "SYN SENT, RST SEQ70k",     syn_sent, rcv_rst ~seq:s2 (),              syn_sent, None;
+      "SYN SENT, RST+ACK",        syn_sent, rcv_rst_ack (),                  syn_sent, None;
+      "SYN SENT, RST+ACK, DATA",  syn_sent, rcv_rst_ack ~payload (),         syn_sent, None;
+      "SYN SENT, RST+ACK SEQ0",   syn_sent, rcv_rst_ack ~seq:s0 (),          syn_sent, None;
+      "SYN SENT, RST+ACK SEQ+",   syn_sent, rcv_rst_ack ~seq:s1 (),          syn_sent, None;
+      "SYN SENT, RST+ACK SEQ70k", syn_sent, rcv_rst_ack ~seq:s2 (),          syn_sent, None;
 
       (* TODO: these are the simultaneous open connections, and should result in SYN_RECEIVED *)
-      "SYN SENT, SYN",           syn_sent, rcv_syn (),              syn_sent, None;
-      "SYN SENT, SYN, DATA",     syn_sent, rcv_syn ~payload (),     syn_sent, None;
-      "SYN SENT, SYN 0",         syn_sent, rcv_syn ~seq:s0 (),      syn_sent, None;
-      "SYN SENT, SYN 1",         syn_sent, rcv_syn ~seq:s1 (),      syn_sent, None;
-      "SYN SENT, SYN 2",         syn_sent, rcv_syn ~seq:s2 (),      syn_sent, None;
-      "SYN SENT, SYN+ACK",       syn_sent, rcv_syn_ack ~ack:s' (), established (), Some (exp_ack ~seq:s' ());
-      "SYN SENT, SYN+ACK, DATA", syn_sent, rcv_syn_ack ~ack:s' ~payload (), established (), Some (exp_ack ~seq:s' ());
-      "SYN SENT, SYN+ACK 0",     syn_sent, rcv_syn_ack ~ack:s' ~seq:s0 (),  established ~irs:Sequence.zero (), Some (exp_ack ~seq:s' ~ack:(Sequence.incr s0) ());
-      "SYN SENT, SYN+ACK 1",     syn_sent, rcv_syn_ack ~ack:s' ~seq:s1 (),  established ~irs:s1 (), Some (exp_ack ~seq:s' ~ack:(Sequence.addi initial_seq 2) ());
-      "SYN SENT, SYN+ACK 2",     syn_sent, rcv_syn_ack ~ack:s' ~seq:s2 (),  established ~irs:(Sequence.of_int32 70042l) (), Some (exp_ack ~seq:s' ~ack:(Sequence.of_int32 70043l) ());
+      "SYN SENT, SYN",            syn_sent, rcv_syn (),                      syn_sent, None;
+      "SYN SENT, SYN, DATA",      syn_sent, rcv_syn ~payload (),             syn_sent, None;
+      "SYN SENT, SYN SEQ0",       syn_sent, rcv_syn ~seq:s0 (),              syn_sent, None;
+      "SYN SENT, SYN SEQ+",       syn_sent, rcv_syn ~seq:s1 (),              syn_sent, None;
+      "SYN SENT, SYN SEQ70k",     syn_sent, rcv_syn ~seq:s2 (),              syn_sent, None;
+      "SYN SENT, SYN ACK",        syn_sent, rcv_syn_ack ~ack:s' (),          established (), Some (exp_ack ~seq:s' ());
+      "SYN SENT, SYN ACK, DATA",  syn_sent, rcv_syn_ack ~ack:s' ~payload (), established (), Some (exp_ack ~seq:s' ());
+      "SYN SENT, SYN ACK SEQ0",   syn_sent, rcv_syn_ack ~ack:s' ~seq:s0 (),  established ~irs:s0 (), Some (exp_ack ~seq:s' ~ack:(Sequence.incr s0) ());
+      "SYN SENT, SYN ACK SEQ+",   syn_sent, rcv_syn_ack ~ack:s' ~seq:s1 (),  established ~irs:s1 (), Some (exp_ack ~seq:s' ~ack:(Sequence.addi initial_seq 2) ());
+      "SYN SENT, SYN ACK SEQ70k", syn_sent, rcv_syn_ack ~ack:s' ~seq:s2 (),  established ~irs:(Sequence.of_int32 70042l) (), Some (exp_ack ~seq:s' ~ack:(Sequence.of_int32 70043l) ());
 
-      "SYN SENT, FIN",           syn_sent, rcv_fin (),               syn_sent, None;
-      "SYN SENT, FIN, DATA",     syn_sent, rcv_fin ~payload (),      syn_sent, None;
-      "SYN SENT, FIN 0",         syn_sent, rcv_fin ~seq:s0 (),       syn_sent, None;
-      "SYN SENT, FIN 1",         syn_sent, rcv_fin ~seq:s1 (),       syn_sent, None;
-      "SYN SENT, FIN 2",         syn_sent, rcv_fin ~seq:s2 (),       syn_sent, None;
-      "SYN SENT, FIN+ACK",       syn_sent, rcv_fin_ack (),           syn_sent, None;
-      "SYN SENT, FIN+ACK, DATA", syn_sent, rcv_fin_ack ~payload (),  syn_sent, None;
-      "SYN SENT, FIN+ACK 0",     syn_sent, rcv_fin_ack ~seq:s0 (),   syn_sent, None;
-      "SYN SENT, FIN+ACK 1",     syn_sent, rcv_fin_ack ~seq:s1 (),   syn_sent, None;
-      "SYN SENT, FIN+ACK 2",     syn_sent, rcv_fin_ack ~seq:s2 (),   syn_sent, None;
+      "SYN SENT, FIN",            syn_sent, rcv_fin (),                      syn_sent, None;
+      "SYN SENT, FIN, DATA",      syn_sent, rcv_fin ~payload (),             syn_sent, None;
+      "SYN SENT, FIN SEQ0",       syn_sent, rcv_fin ~seq:s0 (),              syn_sent, None;
+      "SYN SENT, FIN SEQ+",       syn_sent, rcv_fin ~seq:s1 (),              syn_sent, None;
+      "SYN SENT, FIN SEQ70k",     syn_sent, rcv_fin ~seq:s2 (),              syn_sent, None;
+      "SYN SENT, FIN ACK",        syn_sent, rcv_fin_ack (),                  syn_sent, None;
+      "SYN SENT, FIN ACK, DATA",  syn_sent, rcv_fin_ack ~payload (),         syn_sent, None;
+      "SYN SENT, FIN ACK SEQ0",   syn_sent, rcv_fin_ack ~seq:s0 (),          syn_sent, None;
+      "SYN SENT, FIN ACK SEQ+",   syn_sent, rcv_fin_ack ~seq:s1 (),          syn_sent, None;
+      "SYN SENT, FIN ACK SEQ70k", syn_sent, rcv_fin_ack ~seq:s2 (),          syn_sent, None;
     ]
 
 let test_syn_rcvd =
@@ -515,6 +515,7 @@ let test_syn_rcvd =
   let payload = String.make 20 '\000' in
   let s0 = Sequence.zero
   and s1 = Sequence.incr initial_seq
+  and s1' = Sequence.addi initial_seq 2
   and s2 = Sequence.addi initial_seq 70000
   in
   let established =
@@ -533,54 +534,55 @@ let test_syn_rcvd =
     { syn_rcvd with connections = State.CM.add quad conn' syn_rcvd.connections }
   in
   let s' = Sequence.incr rng_seq in
+  let s'' = Sequence.addi rng_seq 2 in
   List.map test_state_incoming_segment
     [
-      (* name           ,      state , receive seg,          out state, out segment *)
-      "SYN RCVD, NOTHING" ,      syn_rcvd, rcv_no ~seq:s1 (),          syn_rcvd, None;
-      "SYN RCVD, NO, DATA",      syn_rcvd, rcv_no ~seq:s1 ~payload (), syn_rcvd, None;
+      (* name           ,            state , receive seg,                             out state, out segment *)
+      "SYN RCVD, NOTHING" ,        syn_rcvd, rcv_no ~seq:s1 (),                       syn_rcvd, None;
+      "SYN RCVD, NO, DATA",        syn_rcvd, rcv_no ~seq:s1 ~payload (),              syn_rcvd, None;
 
-      "SYN RCVD, ACK",           syn_rcvd, rcv_ack ~seq:s1 ~ack:s' (), established, None;
-      "SYN RCVD, ACK-1",         syn_rcvd, rcv_ack ~seq:s1 (),             tcp_listen, Some (exp_rst ()); (* TODO: this looks wrong *)
-      "SYN RCVD, ACK+1",         syn_rcvd, rcv_ack ~seq:s1 ~ack:(Sequence.addi rng_seq 2) (), tcp_listen, Some (exp_rst ~seq:(Sequence.addi rng_seq 2) ()); (* TODO: this looks wrong *)
-      "SYN RCVD, ACK, DATA",     syn_rcvd, rcv_ack ~seq:s1 ~ack:s' ~payload (), established, None;
+      "SYN RCVD, ACK",             syn_rcvd, rcv_ack ~seq:s1 ~ack:s' (),              established, None;
+      "SYN RCVD, ACK-",            syn_rcvd, rcv_ack ~seq:s1 (),                      tcp_listen, Some (exp_rst ()); (* TODO: this looks wrong *)
+      "SYN RCVD, ACK+",            syn_rcvd, rcv_ack ~seq:s1 ~ack:s'' (),             tcp_listen, Some (exp_rst ~seq:(Sequence.addi rng_seq 2) ()); (* TODO: this looks wrong *)
+      "SYN RCVD, ACK, DATA",       syn_rcvd, rcv_ack ~seq:s1 ~ack:s' ~payload (),     established, None;
 
-      "SYN RCVD, RST",           syn_rcvd, rcv_rst ~seq:s1 (), tcp_listen, None;
-      "SYN RCVD, RST, DATA",     syn_rcvd, rcv_rst ~seq:s1 ~payload (), tcp_listen, None;
-      "SYN RCVD, RST 0",         syn_rcvd, rcv_rst ~seq:s0 (),      syn_rcvd, None;
-      "SYN RCVD, RST 1",         syn_rcvd, rcv_rst ~seq:(Sequence.addi initial_seq 2) (),      syn_rcvd, None;
-      "SYN RCVD, RST 2",         syn_rcvd, rcv_rst ~seq:s2 (),      syn_rcvd, None;
-      "SYN RCVD, RST+ACK",       syn_rcvd, rcv_rst_ack ~seq:s1 (), tcp_listen, None;
-      "SYN RCVD, RST+ACK, DATA", syn_rcvd, rcv_rst_ack ~seq:s1 ~payload (), tcp_listen, None;
-      "SYN RCVD, RST+ACK 0",     syn_rcvd, rcv_rst_ack ~seq:s0 (),  syn_rcvd, None;
-      "SYN RCVD, RST+ACK 1",     syn_rcvd, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) (),  syn_rcvd, None;
-      "SYN RCVD, RST+ACK 2",     syn_rcvd, rcv_rst_ack ~seq:s2 (),  syn_rcvd, None;
-      "SYN RCVD, RST+ACK'",       syn_rcvd, rcv_rst_ack ~seq:s1 ~ack:s' (), tcp_listen, None;
-      "SYN RCVD, RST+ACK' 0",     syn_rcvd, rcv_rst_ack ~seq:s0 ~ack:s' (),  syn_rcvd, None;
-      "SYN RCVD, RST+ACK' 1",     syn_rcvd, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s' (),  syn_rcvd, None;
-      "SYN RCVD, RST+ACK' 2",     syn_rcvd, rcv_rst_ack ~seq:s2 ~ack:s' (),  syn_rcvd, None;
+      "SYN RCVD, RST",             syn_rcvd, rcv_rst ~seq:s1 (),                      tcp_listen, None;
+      "SYN RCVD, RST, DATA",       syn_rcvd, rcv_rst ~seq:s1 ~payload (),             tcp_listen, None;
+      "SYN RCVD, RST SEQ0",        syn_rcvd, rcv_rst ~seq:s0 (),                      syn_rcvd, None;
+      "SYN RCVD, RST SEQ+",        syn_rcvd, rcv_rst ~seq:s1' (),                     syn_rcvd, None;
+      "SYN RCVD, RST SEQ70k",      syn_rcvd, rcv_rst ~seq:s2 (),                      syn_rcvd, None;
+      "SYN RCVD, RST ACK",         syn_rcvd, rcv_rst_ack ~seq:s1 (),                  tcp_listen, None;
+      "SYN RCVD, RST ACK, DATA",   syn_rcvd, rcv_rst_ack ~seq:s1 ~payload (),         tcp_listen, None;
+      "SYN RCVD, RST ACK SEQ0",    syn_rcvd, rcv_rst_ack ~seq:s0 (),                  syn_rcvd, None;
+      "SYN RCVD, RST ACK SEQ+",    syn_rcvd, rcv_rst_ack ~seq:s1' (),                 syn_rcvd, None;
+      "SYN RCVD, RST ACK SEQ70k",  syn_rcvd, rcv_rst_ack ~seq:s2 (),                  syn_rcvd, None;
+      "SYN RCVD, RST ACK+",        syn_rcvd, rcv_rst_ack ~seq:s1 ~ack:s' (),          tcp_listen, None;
+      "SYN RCVD, RST ACK+ SEQ0",   syn_rcvd, rcv_rst_ack ~seq:s0 ~ack:s' (),          syn_rcvd, None;
+      "SYN RCVD, RST ACK+ SEQ+",   syn_rcvd, rcv_rst_ack ~seq:s1' ~ack:s' (),         syn_rcvd, None;
+      "SYN RCVD, RST ACK+ SEQ70k", syn_rcvd, rcv_rst_ack ~seq:s2 ~ack:s' (),          syn_rcvd, None;
 
       (* TODO validate the SYN/SYN+ACK/FIN/FIN+ACK transitions: should they send a challenge ACK? *)
-      "SYN RCVD, SYN",           syn_rcvd, rcv_syn ~seq:s1 (),              syn_rcvd, None;
-      "SYN RCVD, SYN, DATA",     syn_rcvd, rcv_syn ~seq:s1 ~payload (),     syn_rcvd, None;
-      "SYN RCVD, SYN 0",         syn_rcvd, rcv_syn ~seq:s0 (),      syn_rcvd, None;
-      "SYN RCVD, SYN 1",         syn_rcvd, rcv_syn ~seq:(Sequence.addi initial_seq 2) (),      syn_rcvd, None;
-      "SYN RCVD, SYN 2",         syn_rcvd, rcv_syn ~seq:s2 (),      syn_rcvd, None;
-      "SYN RCVD, SYN+ACK",       syn_rcvd, rcv_syn_ack ~seq:s1 ~ack:s' (),  syn_rcvd, None;
-      "SYN RCVD, SYN+ACK, DATA", syn_rcvd, rcv_syn_ack ~seq:s1 ~ack:s' ~payload (), syn_rcvd, None;
-      "SYN RCVD, SYN+ACK 0",     syn_rcvd, rcv_syn_ack ~seq:s0 ~ack:s' (),  syn_rcvd, None;
-      "SYN RCVD, SYN+ACK 1",     syn_rcvd, rcv_syn_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s' (),  syn_rcvd, None;
-      "SYN RCVD, SYN+ACK 2",     syn_rcvd, rcv_syn_ack ~seq:s2 ~ack:s' (),  syn_rcvd, None;
+      "SYN RCVD, SYN",             syn_rcvd, rcv_syn ~seq:s1 (),                      syn_rcvd, None;
+      "SYN RCVD, SYN, DATA",       syn_rcvd, rcv_syn ~seq:s1 ~payload (),             syn_rcvd, None;
+      "SYN RCVD, SYN SEQ0",        syn_rcvd, rcv_syn ~seq:s0 (),                      syn_rcvd, None;
+      "SYN RCVD, SYN SEQ+",        syn_rcvd, rcv_syn ~seq:s1' (),                     syn_rcvd, None;
+      "SYN RCVD, SYN SEQ70k",      syn_rcvd, rcv_syn ~seq:s2 (),                      syn_rcvd, None;
+      "SYN RCVD, SYN ACK",         syn_rcvd, rcv_syn_ack ~seq:s1 ~ack:s' (),          syn_rcvd, None;
+      "SYN RCVD, SYN ACK, DATA",   syn_rcvd, rcv_syn_ack ~seq:s1 ~ack:s' ~payload (), syn_rcvd, None;
+      "SYN RCVD, SYN ACK SEQ0",    syn_rcvd, rcv_syn_ack ~seq:s0 ~ack:s' (),          syn_rcvd, None;
+      "SYN RCVD, SYN ACK SEQ+",    syn_rcvd, rcv_syn_ack ~seq:s1' ~ack:s' (),         syn_rcvd, None;
+      "SYN RCVD, SYN ACK SEQ70k",  syn_rcvd, rcv_syn_ack ~seq:s2 ~ack:s' (),          syn_rcvd, None;
 
-      "SYN RCVD, FIN",           syn_rcvd, rcv_fin ~seq:s1 (),               syn_rcvd, None;
-      "SYN RCVD, FIN, DATA",     syn_rcvd, rcv_fin ~seq:s1 ~payload (),      syn_rcvd, None;
-      "SYN RCVD, FIN 0",         syn_rcvd, rcv_fin ~seq:s0 (),       syn_rcvd, None;
-      "SYN RCVD, FIN 1",         syn_rcvd, rcv_fin ~seq:(Sequence.addi initial_seq 2) (),       syn_rcvd, None;
-      "SYN RCVD, FIN 2",         syn_rcvd, rcv_fin ~seq:s2 (),       syn_rcvd, None;
-      "SYN RCVD, FIN+ACK",       syn_rcvd, rcv_fin_ack ~seq:s1 ~ack:s' (),           syn_rcvd, None;
-      "SYN RCVD, FIN+ACK, DATA", syn_rcvd, rcv_fin_ack ~seq:s1 ~ack:s' ~payload (),  syn_rcvd, None;
-      "SYN RCVD, FIN+ACK 0",     syn_rcvd, rcv_fin_ack ~seq:s0 ~ack:s' (),   syn_rcvd, None;
-      "SYN RCVD, FIN+ACK 1",     syn_rcvd, rcv_fin_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s' (),   syn_rcvd, None;
-      "SYN RCVD, FIN+ACK 2",     syn_rcvd, rcv_fin_ack ~seq:s2 ~ack:s' (),   syn_rcvd, None;
+      "SYN RCVD, FIN",             syn_rcvd, rcv_fin ~seq:s1 (),                      syn_rcvd, None;
+      "SYN RCVD, FIN, DATA",       syn_rcvd, rcv_fin ~seq:s1 ~payload (),             syn_rcvd, None;
+      "SYN RCVD, FIN SEQ0",        syn_rcvd, rcv_fin ~seq:s0 (),                      syn_rcvd, None;
+      "SYN RCVD, FIN SEQ+",        syn_rcvd, rcv_fin ~seq:s1' (),                     syn_rcvd, None;
+      "SYN RCVD, FIN SEQ70k",      syn_rcvd, rcv_fin ~seq:s2 (),                      syn_rcvd, None;
+      "SYN RCVD, FIN ACK",         syn_rcvd, rcv_fin_ack ~seq:s1 ~ack:s' (),          syn_rcvd, None;
+      "SYN RCVD, FIN ACK, DATA",   syn_rcvd, rcv_fin_ack ~seq:s1 ~ack:s' ~payload (), syn_rcvd, None;
+      "SYN RCVD, FIN ACK SEQ0",    syn_rcvd, rcv_fin_ack ~seq:s0 ~ack:s' (),          syn_rcvd, None;
+      "SYN RCVD, FIN ACK SEQ+",    syn_rcvd, rcv_fin_ack ~seq:s1' ~ack:s' (),         syn_rcvd, None;
+      "SYN RCVD, FIN ACK SEQ70k",  syn_rcvd, rcv_fin_ack ~seq:s2 ~ack:s' (),          syn_rcvd, None;
     ]
 
 let to_established ~now =
@@ -638,66 +640,67 @@ let test_established =
   let payload = String.make 20 '\000' in
   let s0 = Sequence.zero
   and s1 = Sequence.incr initial_seq
+  and s1' = Sequence.addi initial_seq 2
   and s2 = Sequence.addi initial_seq 70000
   in
   let s' = Sequence.incr rng_seq in
   let s'' = Sequence.addi rng_seq 2 in
   List.map test_state_incoming_segment
     [
-      (* name           ,      state , receive seg,          out state, out segment *)
-      "ESTABLISHED, NOTHING" ,      established, rcv_no ~seq:s1 (),          established, None;
-      "ESTABLISHED, NO, DATA",      established, rcv_no ~seq:s1 ~payload (), established, None;
+      (* name           ,              state ,     receive seg,                             out state, out segment *)
+      "ESTABLISHED, NOTHING" ,        established, rcv_no ~seq:s1 (),                       established, None;
+      "ESTABLISHED, NO, DATA",        established, rcv_no ~seq:s1 ~payload (),              established, None;
 
-      "ESTABLISHED, ACK",           established, rcv_ack ~seq:s1 ~ack:s' (), established, None;
-      "ESTABLISHED, ACK-1",         established, rcv_ack ~seq:s1 (),         established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, ACK+1",         established, rcv_ack ~seq:s1 ~ack:(Sequence.addi rng_seq 2) (), established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, ACK, DATA",     established, rcv_ack ~seq:s1 ~ack:s' ~payload (), est_shrink 20, None;
+      "ESTABLISHED, ACK",             established, rcv_ack ~seq:s1 ~ack:s' (),              established, None;
+      "ESTABLISHED, ACK-",            established, rcv_ack ~seq:s1 (),                      established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, ACK+",            established, rcv_ack ~seq:s1 ~ack:s'' (),             established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, ACK, DATA",       established, rcv_ack ~seq:s1 ~ack:s' ~payload (),     est_shrink 20, None;
 
       (* TODO: should we rather drop RST without ACK (or with wrong ACK)? *)
-      "ESTABLISHED, RST",           established, rcv_rst ~seq:s1 (), tcp_listen, None;
-      "ESTABLISHED, RST, DATA",     established, rcv_rst ~seq:s1 ~payload (), tcp_listen, None;
-      "ESTABLISHED, RST 0",         established, rcv_rst ~seq:s0 (),      established, None;
-      "ESTABLISHED, RST 1",         established, rcv_rst ~seq:(Sequence.addi initial_seq 2) (),      established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, RST 2",         established, rcv_rst ~seq:s2 (),      established, None;
-      "ESTABLISHED, RST+ACK",       established, rcv_rst_ack ~seq:s1 ~ack:s' (), tcp_listen, None;
-      "ESTABLISHED, RST+ACK, DATA", established, rcv_rst_ack ~seq:s1 ~ack:s' ~payload (), tcp_listen, None;
-      "ESTABLISHED, RST+ACK 0",     established, rcv_rst_ack ~seq:s0 ~ack:s' (),  established, None;
-      "ESTABLISHED, RST+ACK 1",     established, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s' (),  established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, RST+ACK 2",     established, rcv_rst_ack ~seq:s2 ~ack:s' (),  established, None;
-      "ESTABLISHED, RST+ACK'",       established, rcv_rst_ack ~seq:s1 ~ack:s'' (), tcp_listen, None;
-      "ESTABLISHED, RST+ACK' 0",     established, rcv_rst_ack ~seq:s0 ~ack:s'' (),  established, None;
-      "ESTABLISHED, RST+ACK' 1",     established, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (),  established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, RST+ACK' 2",     established, rcv_rst_ack ~seq:s2 ~ack:s'' (),  established, None;
+      "ESTABLISHED, RST",             established, rcv_rst ~seq:s1 (),                      tcp_listen, None;
+      "ESTABLISHED, RST, DATA",       established, rcv_rst ~seq:s1 ~payload (),             tcp_listen, None;
+      "ESTABLISHED, RST SEQ0",        established, rcv_rst ~seq:s0 (),                      established, None;
+      "ESTABLISHED, RST SEQ+",        established, rcv_rst ~seq:s1' (),                     established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, RST SEQ70k",      established, rcv_rst ~seq:s2 (),                      established, None;
+      "ESTABLISHED, RST ACK",         established, rcv_rst_ack ~seq:s1 ~ack:s' (),          tcp_listen, None;
+      "ESTABLISHED, RST ACK, DATA",   established, rcv_rst_ack ~seq:s1 ~ack:s' ~payload (), tcp_listen, None;
+      "ESTABLISHED, RST ACK SEQ0",    established, rcv_rst_ack ~seq:s0 ~ack:s' (),          established, None;
+      "ESTABLISHED, RST ACK SEQ+",    established, rcv_rst_ack ~seq:s1' ~ack:s' (),         established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, RST ACK SEQ70k",  established, rcv_rst_ack ~seq:s2 ~ack:s' (),          established, None;
+      "ESTABLISHED, RST ACK+",        established, rcv_rst_ack ~seq:s1 ~ack:s'' (),         tcp_listen, None;
+      "ESTABLISHED, RST ACK+ SEQ0",   established, rcv_rst_ack ~seq:s0 ~ack:s'' (),         established, None;
+      "ESTABLISHED, RST ACK+ SEQ+",   established, rcv_rst_ack ~seq:s1' ~ack:s'' (),        established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, RST ACK+ SEQ70k", established, rcv_rst_ack ~seq:s2 ~ack:s'' (),         established, None;
 
-      "ESTABLISHED, SYN",           established, rcv_syn ~seq:s1 (),              established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, SYN, DATA",     established, rcv_syn ~seq:s1 ~payload (),     established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, SYN 0",         established, rcv_syn ~seq:s0 (),      established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, SYN 1",         established, rcv_syn ~seq:(Sequence.addi initial_seq 2) (),      established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, SYN 2",         established, rcv_syn ~seq:s2 (),      established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, SYN+ACK",       established, rcv_syn_ack ~seq:s1 ~ack:s' (),  established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, SYN+ACK, DATA", established, rcv_syn_ack ~seq:s1 ~ack:s' ~payload (), established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, SYN+ACK 0",     established, rcv_syn_ack ~seq:s0 ~ack:s' (),  established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, SYN+ACK 1",     established, rcv_syn_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s' (),  established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, SYN+ACK 2",     established, rcv_syn_ack ~seq:s2 ~ack:s' (),  established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, SYN+ACK'",       established, rcv_syn_ack ~seq:s1 ~ack:s'' (),  established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, SYN+ACK' 0",     established, rcv_syn_ack ~seq:s0 ~ack:s'' (),  established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, SYN+ACK' 1",     established, rcv_syn_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (),  established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, SYN+ACK' 2",     established, rcv_syn_ack ~seq:s2 ~ack:s'' (),  established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN",             established, rcv_syn ~seq:s1 (),                      established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN, DATA",       established, rcv_syn ~seq:s1 ~payload (),             established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN SEQ0",        established, rcv_syn ~seq:s0 (),                      established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN SEQ+",        established, rcv_syn ~seq:s1' (),                     established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN SEQ70k",      established, rcv_syn ~seq:s2 (),                      established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN ACK",         established, rcv_syn_ack ~seq:s1 ~ack:s' (),          established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN ACK, DATA",   established, rcv_syn_ack ~seq:s1 ~ack:s' ~payload (), established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN ACK SEQ0",    established, rcv_syn_ack ~seq:s0 ~ack:s' (),          established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN ACK SEQ+",    established, rcv_syn_ack ~seq:s1' ~ack:s' (),         established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN ACK SEQ70k",  established, rcv_syn_ack ~seq:s2 ~ack:s' (),          established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN ACK+",        established, rcv_syn_ack ~seq:s1 ~ack:s'' (),         established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN ACK+ SEQ0",   established, rcv_syn_ack ~seq:s0 ~ack:s'' (),         established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN ACK+ SEQ+",   established, rcv_syn_ack ~seq:s1' ~ack:s'' (),        established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, SYN ACK+ SEQ70k", established, rcv_syn_ack ~seq:s2 ~ack:s'' (),         established, Some (exp_ack ~seq:s' ());
 
-      "ESTABLISHED, FIN",           established, rcv_fin ~seq:s1 (),               established, None;
-      "ESTABLISHED, FIN, DATA",     established, rcv_fin ~seq:s1 ~payload (),      established, None;
-      "ESTABLISHED, FIN 0",         established, rcv_fin ~seq:s0 (),       established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, FIN 1",         established, rcv_fin ~seq:(Sequence.addi initial_seq 2) (), established, None;
-      "ESTABLISHED, FIN 2",         established, rcv_fin ~seq:s2 (),       established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, FIN+ACK",       established, rcv_fin_ack ~seq:s1 ~ack:s' (),           close_wait 0, Some (exp_ack ~seq:s' ~ack:(Sequence.addi initial_seq 2) ());
-      "ESTABLISHED, FIN+ACK, DATA", established, rcv_fin_ack ~seq:s1 ~ack:s' ~payload (),  close_wait 20, Some (exp_ack ~seq:s' ~ack:(Sequence.addi initial_seq 22) ());
-      "ESTABLISHED, FIN+ACK 0",     established, rcv_fin_ack ~seq:s0 ~ack:s' (),   established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, FIN+ACK 1",     established, rcv_fin_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s' (), est_adj, Some (exp_ack ~seq:s' ()); (* TODO not sure about the out state here *)
-      "ESTABLISHED, FIN+ACK 2",     established, rcv_fin_ack ~seq:s2 ~ack:s' (),   established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, FIN+ACK'",       established, rcv_fin_ack ~seq:s1 ~ack:s'' (),   established, Some (exp_ack ~seq:s' ~ack:s1 ());
-      "ESTABLISHED, FIN+ACK' 0",     established, rcv_fin_ack ~seq:s0 ~ack:s'' (),   established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, FIN+ACK' 1",     established, rcv_fin_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (), established, Some (exp_ack ~seq:s' ());
-      "ESTABLISHED, FIN+ACK' 2",     established, rcv_fin_ack ~seq:s2 ~ack:s'' (),   established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, FIN",             established, rcv_fin ~seq:s1 (),                      established, None;
+      "ESTABLISHED, FIN, DATA",       established, rcv_fin ~seq:s1 ~payload (),             established, None;
+      "ESTABLISHED, FIN 0",           established, rcv_fin ~seq:s0 (),                      established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, FIN 1",           established, rcv_fin ~seq:s1' (),                     established, None;
+      "ESTABLISHED, FIN 2",           established, rcv_fin ~seq:s2 (),                      established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, FIN ACK",         established, rcv_fin_ack ~seq:s1 ~ack:s' (),          close_wait 0, Some (exp_ack ~seq:s' ~ack:s1' ());
+      "ESTABLISHED, FIN ACK, DATA",   established, rcv_fin_ack ~seq:s1 ~ack:s' ~payload (), close_wait 20, Some (exp_ack ~seq:s' ~ack:(Sequence.addi initial_seq 22) ());
+      "ESTABLISHED, FIN ACK SEQ0",    established, rcv_fin_ack ~seq:s0 ~ack:s' (),          established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, FIN ACK SEQ+",    established, rcv_fin_ack ~seq:s1' ~ack:s' (),         est_adj, Some (exp_ack ~seq:s' ()); (* TODO not sure about the out state here *)
+      "ESTABLISHED, FIN ACK SEQ70k",  established, rcv_fin_ack ~seq:s2 ~ack:s' (),          established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, FIN ACK+",        established, rcv_fin_ack ~seq:s1 ~ack:s'' (),         established, Some (exp_ack ~seq:s' ~ack:s1 ());
+      "ESTABLISHED, FIN ACK+ SEQ0",   established, rcv_fin_ack ~seq:s0 ~ack:s'' (),         established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, FIN ACK+ SEQ+",   established, rcv_fin_ack ~seq:s1' ~ack:s'' (),        established, Some (exp_ack ~seq:s' ());
+      "ESTABLISHED, FIN ACK+ SEQ70k", established, rcv_fin_ack ~seq:s2 ~ack:s'' (),         established, Some (exp_ack ~seq:s' ());
     ]
 
 let to_fin_wait_1 ~now =
@@ -809,6 +812,7 @@ let test_fin_wait_1 =
   let payload = String.make 20 '\000' in
   let s0 = Sequence.zero
   and s1 = Sequence.incr initial_seq
+  and s1' = Sequence.addi initial_seq 2
   and s2 = Sequence.addi initial_seq 70000
   in
   let s' = Sequence.incr rng_seq in
@@ -816,74 +820,74 @@ let test_fin_wait_1 =
   let s''' = Sequence.addi rng_seq 3 in
   List.map test_state_incoming_segment
     [
-      (* name           ,      state , receive seg,          out state, out segment *)
-      "FIN WAIT 1, NOTHING" ,      fin_wait_1, rcv_no ~seq:s1 (),          fin_wait_1, None;
-      "FIN WAIT 1, NO, DATA",      fin_wait_1, rcv_no ~seq:s1 ~payload (), fin_wait_1, None;
+      (* name           ,            state ,     receive seg,                               out state, out segment *)
+      "FIN WAIT 1, NOTHING" ,        fin_wait_1, rcv_no ~seq:s1 (),                         fin_wait_1, None;
+      "FIN WAIT 1, NO, DATA",        fin_wait_1, rcv_no ~seq:s1 ~payload (),                fin_wait_1, None;
 
-      "FIN WAIT 1, ACK",           fin_wait_1, rcv_ack ~seq:s1 ~ack:s'' (), fin_wait_2, None;
-      "FIN WAIT 1, ACK-1",         fin_wait_1, rcv_ack ~seq:s1 ~ack:s' (), fin_wait_1, None;
-      "FIN WAIT 1, ACK+1",         fin_wait_1, rcv_ack ~seq:s1 ~ack:(Sequence.addi rng_seq 3) (), fin_wait_1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, ACK, DATA",     fin_wait_1, rcv_ack ~seq:s1 ~ack:s'' ~payload (), fin_wait_2_shrink 20, None;
+      "FIN WAIT 1, ACK",             fin_wait_1, rcv_ack ~seq:s1 ~ack:s'' (),               fin_wait_2, None;
+      "FIN WAIT 1, ACK-",            fin_wait_1, rcv_ack ~seq:s1 ~ack:s' (),                fin_wait_1, None;
+      "FIN WAIT 1, ACK+",            fin_wait_1, rcv_ack ~seq:s1 ~ack:s''' (),              fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, ACK, DATA",       fin_wait_1, rcv_ack ~seq:s1 ~ack:s'' ~payload (),      fin_wait_2_shrink 20, None;
 
       (* TODO again. RST without ACK - drop? *)
-      "FIN WAIT 1, RST",           fin_wait_1, rcv_rst ~seq:s1 (), tcp_listen, None;
-      "FIN WAIT 1, RST, DATA",     fin_wait_1, rcv_rst ~seq:s1 ~payload (), tcp_listen, None;
-      "FIN WAIT 1, RST 0",         fin_wait_1, rcv_rst ~seq:s0 (),      fin_wait_1, None;
-      "FIN WAIT 1, RST 1",         fin_wait_1, rcv_rst ~seq:(Sequence.addi initial_seq 2) (),      fin_wait_1, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 1, RST 2",         fin_wait_1, rcv_rst ~seq:s2 (),      fin_wait_1, None;
-      "FIN WAIT 1, RST+ACK",       fin_wait_1, rcv_rst_ack ~seq:s1 ~ack:s'' (), tcp_listen, None;
-      "FIN WAIT 1, RST+ACK, DATA", fin_wait_1, rcv_rst_ack ~seq:s1 ~ack:s'' ~payload (), tcp_listen, None;
-      "FIN WAIT 1, RST+ACK 0",     fin_wait_1, rcv_rst_ack ~seq:s0 ~ack:s'' (),  fin_wait_1, None;
-      "FIN WAIT 1, RST+ACK 1",     fin_wait_1, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 1, RST+ACK 2",     fin_wait_1, rcv_rst_ack ~seq:s2 ~ack:s'' (),  fin_wait_1, None;
-      "FIN WAIT 1, RST+ACK'",       fin_wait_1, rcv_rst_ack ~seq:s1 ~ack:s''' (), tcp_listen, None;
-      "FIN WAIT 1, RST+ACK' 0",     fin_wait_1, rcv_rst_ack ~seq:s0 ~ack:s''' (),  fin_wait_1, None;
-      "FIN WAIT 1, RST+ACK' 1",     fin_wait_1, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s''' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 1, RST+ACK' 2",     fin_wait_1, rcv_rst_ack ~seq:s2 ~ack:s''' (),  fin_wait_1, None;
-      "FIN WAIT 1, RST+ACK.",       fin_wait_1, rcv_rst_ack ~seq:s1 ~ack:s' (), tcp_listen, None;
-      "FIN WAIT 1, RST+ACK. 0",     fin_wait_1, rcv_rst_ack ~seq:s0 ~ack:s' (),  fin_wait_1, None;
-      "FIN WAIT 1, RST+ACK. 1",     fin_wait_1, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 1, RST+ACK. 2",     fin_wait_1, rcv_rst_ack ~seq:s2 ~ack:s' (),  fin_wait_1, None;
+      "FIN WAIT 1, RST",             fin_wait_1, rcv_rst ~seq:s1 (),                        tcp_listen, None;
+      "FIN WAIT 1, RST, DATA",       fin_wait_1, rcv_rst ~seq:s1 ~payload (),               tcp_listen, None;
+      "FIN WAIT 1, RST SEQ0",        fin_wait_1, rcv_rst ~seq:s0 (),                        fin_wait_1, None;
+      "FIN WAIT 1, RST SEQ+",        fin_wait_1, rcv_rst ~seq:s1' (),                       fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, RST SEQ70k",      fin_wait_1, rcv_rst ~seq:s2 (),                        fin_wait_1, None;
+      "FIN WAIT 1, RST ACK",         fin_wait_1, rcv_rst_ack ~seq:s1 ~ack:s'' (),           tcp_listen, None;
+      "FIN WAIT 1, RST ACK, DATA",   fin_wait_1, rcv_rst_ack ~seq:s1 ~ack:s'' ~payload (),  tcp_listen, None;
+      "FIN WAIT 1, RST ACK SEQ0",    fin_wait_1, rcv_rst_ack ~seq:s0 ~ack:s'' (),           fin_wait_1, None;
+      "FIN WAIT 1, RST ACK SEQ+",    fin_wait_1, rcv_rst_ack ~seq:s1' ~ack:s'' (),          fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, RST ACK SEQ70k",  fin_wait_1, rcv_rst_ack ~seq:s2 ~ack:s'' (),           fin_wait_1, None;
+      "FIN WAIT 1, RST ACK+",        fin_wait_1, rcv_rst_ack ~seq:s1 ~ack:s''' (),          tcp_listen, None;
+      "FIN WAIT 1, RST ACK+ SEQ0",   fin_wait_1, rcv_rst_ack ~seq:s0 ~ack:s''' (),          fin_wait_1, None;
+      "FIN WAIT 1, RST ACK+ SEQ+",   fin_wait_1, rcv_rst_ack ~seq:s1' ~ack:s''' (),         fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, RST ACK+ SEQ70k", fin_wait_1, rcv_rst_ack ~seq:s2 ~ack:s''' (),          fin_wait_1, None;
+      "FIN WAIT 1, RST ACK-",        fin_wait_1, rcv_rst_ack ~seq:s1 ~ack:s' (),            tcp_listen, None;
+      "FIN WAIT 1, RST ACK- SEQ0",   fin_wait_1, rcv_rst_ack ~seq:s0 ~ack:s' (),            fin_wait_1, None;
+      "FIN WAIT 1, RST ACK- SEQ+",   fin_wait_1, rcv_rst_ack ~seq:s1' ~ack:s' (),           fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, RST ACK- SEQ70k", fin_wait_1, rcv_rst_ack ~seq:s2 ~ack:s' (),            fin_wait_1, None;
 
       (* TODO unsure why SYN/SYN,DATA/SYN1 are different from SYN0/SYN2 *)
-      "FIN WAIT 1, SYN",           fin_wait_1, rcv_syn ~seq:s1 (),              fin_wait_1, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 1, SYN, DATA",     fin_wait_1, rcv_syn ~seq:s1 ~payload (),     fin_wait_1, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 1, SYN 0",         fin_wait_1, rcv_syn ~seq:s0 (),      fin_wait_1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, SYN 1",         fin_wait_1, rcv_syn ~seq:(Sequence.addi initial_seq 2) (),      fin_wait_1, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 1, SYN 2",         fin_wait_1, rcv_syn ~seq:s2 (),      fin_wait_1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, SYN+ACK",       fin_wait_1, rcv_syn_ack ~seq:s1 ~ack:s'' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 1, SYN+ACK, DATA", fin_wait_1, rcv_syn_ack ~seq:s1 ~ack:s'' ~payload (), fin_wait_1, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 1, SYN+ACK 0",     fin_wait_1, rcv_syn_ack ~seq:s0 ~ack:s'' (),  fin_wait_1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, SYN+ACK 1",     fin_wait_1, rcv_syn_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 1, SYN+ACK 2",     fin_wait_1, rcv_syn_ack ~seq:s2 ~ack:s'' (),  fin_wait_1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, SYN+ACK'",       fin_wait_1, rcv_syn_ack ~seq:s1 ~ack:s''' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 1, SYN+ACK' 0",     fin_wait_1, rcv_syn_ack ~seq:s0 ~ack:s''' (),  fin_wait_1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, SYN+ACK' 1",     fin_wait_1, rcv_syn_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s''' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 1, SYN+ACK' 2",     fin_wait_1, rcv_syn_ack ~seq:s2 ~ack:s''' (),  fin_wait_1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, SYN+ACK.",       fin_wait_1, rcv_syn_ack ~seq:s1 ~ack:s' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 1, SYN+ACK. 0",     fin_wait_1, rcv_syn_ack ~seq:s0 ~ack:s' (),  fin_wait_1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, SYN+ACK. 1",     fin_wait_1, rcv_syn_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s' (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 1, SYN+ACK. 2",     fin_wait_1, rcv_syn_ack ~seq:s2 ~ack:s' (),  fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, SYN",             fin_wait_1, rcv_syn ~seq:s1 (),                        fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, SYN, DATA",       fin_wait_1, rcv_syn ~seq:s1 ~payload (),               fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, SYN SEQ0",        fin_wait_1, rcv_syn ~seq:s0 (),                        fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, SYN SEQ+",        fin_wait_1, rcv_syn ~seq:s1' (),                       fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, SYN SEQ70k",      fin_wait_1, rcv_syn ~seq:s2 (),                        fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, SYN ACK",         fin_wait_1, rcv_syn_ack ~seq:s1 ~ack:s'' (),           fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, SYN ACK, DATA",   fin_wait_1, rcv_syn_ack ~seq:s1 ~ack:s'' ~payload (),  fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, SYN ACK SEQ0",    fin_wait_1, rcv_syn_ack ~seq:s0 ~ack:s'' (),           fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, SYN ACK SEQ+",    fin_wait_1, rcv_syn_ack ~seq:s1' ~ack:s'' (),          fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, SYN ACK SEQ70k",  fin_wait_1, rcv_syn_ack ~seq:s2 ~ack:s'' (),           fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, SYN ACK+",        fin_wait_1, rcv_syn_ack ~seq:s1 ~ack:s''' (),          fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, SYN ACK+ SEQ0",   fin_wait_1, rcv_syn_ack ~seq:s0 ~ack:s''' (),          fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, SYN ACK+ SEQ+",   fin_wait_1, rcv_syn_ack ~seq:s1' ~ack:s''' (),         fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, SYN ACK+ SEQ70k", fin_wait_1, rcv_syn_ack ~seq:s2 ~ack:s''' (),          fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, SYN ACK-",        fin_wait_1, rcv_syn_ack ~seq:s1 ~ack:s' (),            fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, SYN ACK- SEQ0",   fin_wait_1, rcv_syn_ack ~seq:s0 ~ack:s' (),            fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, SYN ACK- SEQ+",   fin_wait_1, rcv_syn_ack ~seq:s1' ~ack:s' (),           fin_wait_1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 1, SYN ACK- SEQ70k", fin_wait_1, rcv_syn_ack ~seq:s2 ~ack:s' (),            fin_wait_1, Some (exp_fin_ack ~seq:s' ());
 
       (* TODO strange FIN 0/FIN 2/FIN+ACK 1 - and no closing (FIN+ACK. 1) *)
-      "FIN WAIT 1, FIN",           fin_wait_1, rcv_fin ~seq:s1 (),               fin_wait_1, None;
-      "FIN WAIT 1, FIN, DATA",     fin_wait_1, rcv_fin ~seq:s1 ~payload (),      fin_wait_1, None;
-      "FIN WAIT 1, FIN 0",         fin_wait_1, rcv_fin ~seq:s0 (),       fin_wait_1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, FIN 1",         fin_wait_1, rcv_fin ~seq:(Sequence.addi initial_seq 2) (), fin_wait_1, None;
-      "FIN WAIT 1, FIN 2",         fin_wait_1, rcv_fin ~seq:s2 (),       fin_wait_1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, FIN+ACK",       fin_wait_1, rcv_fin_ack ~seq:s1 ~ack:s'' (),           time_wait, Some (exp_ack ~seq:s'' ~ack:(Sequence.addi initial_seq 2) ());
-      "FIN WAIT 1, FIN+ACK, DATA", fin_wait_1, rcv_fin_ack ~seq:s1 ~ack:s'' ~payload (),  time_wait_shrink 20, Some (exp_ack ~seq:s'' ~ack:(Sequence.addi initial_seq 22) ());
-      "FIN WAIT 1, FIN+ACK 0",     fin_wait_1, rcv_fin_ack ~seq:s0 ~ack:s'' (),   fin_wait_1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, FIN+ACK 1",     fin_wait_1, rcv_fin_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (), fin_wait_2_wl1, Some (exp_ack ~seq:s'' ()); (* TODO not sure about the out state here *)
-      "FIN WAIT 1, FIN+ACK 2",     fin_wait_1, rcv_fin_ack ~seq:s2 ~ack:s'' (),   fin_wait_1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, FIN+ACK'",       fin_wait_1, rcv_fin_ack ~seq:s1 ~ack:s''' (),   fin_wait_1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, FIN+ACK' 0",     fin_wait_1, rcv_fin_ack ~seq:s0 ~ack:s''' (),   fin_wait_1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, FIN+ACK' 1",     fin_wait_1, rcv_fin_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s''' (), fin_wait_1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, FIN+ACK' 2",     fin_wait_1, rcv_fin_ack ~seq:s2 ~ack:s''' (),   fin_wait_1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, FIN+ACK.",       fin_wait_1, rcv_fin_ack ~seq:s1 ~ack:s' (),   closing, Some (exp_fin_ack ~seq:s' ~ack:(Sequence.addi initial_seq 2) ());
-      "FIN WAIT 1, FIN+ACK. 0",     fin_wait_1, rcv_fin_ack ~seq:s0 ~ack:s' (),   fin_wait_1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, FIN+ACK. 1",     fin_wait_1, rcv_fin_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s' (), fin_wait_1_wl1, Some (exp_fin_ack ~seq:s' ());
-      "FIN WAIT 1, FIN+ACK. 2",     fin_wait_1, rcv_fin_ack ~seq:s2 ~ack:s' (),   fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN",             fin_wait_1, rcv_fin ~seq:s1 (),                        fin_wait_1, None;
+      "FIN WAIT 1, FIN, DATA",       fin_wait_1, rcv_fin ~seq:s1 ~payload (),               fin_wait_1, None;
+      "FIN WAIT 1, FIN SEQ0",        fin_wait_1, rcv_fin ~seq:s0 (),                        fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN SEQ+",        fin_wait_1, rcv_fin ~seq:s1' (),                       fin_wait_1, None;
+      "FIN WAIT 1, FIN SEQ70k",      fin_wait_1, rcv_fin ~seq:s2 (),                        fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN ACK",         fin_wait_1, rcv_fin_ack ~seq:s1 ~ack:s'' (),           time_wait, Some (exp_ack ~seq:s'' ~ack:s1' ());
+      "FIN WAIT 1, FIN ACK, DATA",   fin_wait_1, rcv_fin_ack ~seq:s1 ~ack:s'' ~payload (),  time_wait_shrink 20, Some (exp_ack ~seq:s'' ~ack:(Sequence.addi initial_seq 22) ());
+      "FIN WAIT 1, FIN ACK SEQ0",    fin_wait_1, rcv_fin_ack ~seq:s0 ~ack:s'' (),           fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN ACK SEQ+",    fin_wait_1, rcv_fin_ack ~seq:s1' ~ack:s'' (),          fin_wait_2_wl1, Some (exp_ack ~seq:s'' ()); (* TODO not sure about the out state here *)
+      "FIN WAIT 1, FIN ACK SEQ70k",  fin_wait_1, rcv_fin_ack ~seq:s2 ~ack:s'' (),           fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN ACK+",        fin_wait_1, rcv_fin_ack ~seq:s1 ~ack:s''' (),          fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN ACK+ SEQ0",   fin_wait_1, rcv_fin_ack ~seq:s0 ~ack:s''' (),          fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN ACK+ SEQ+",   fin_wait_1, rcv_fin_ack ~seq:s1' ~ack:s''' (),         fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN ACK+ SEQ70k", fin_wait_1, rcv_fin_ack ~seq:s2 ~ack:s''' (),          fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN ACK-",        fin_wait_1, rcv_fin_ack ~seq:s1 ~ack:s' (),            closing, Some (exp_fin_ack ~seq:s' ~ack:s1' ());
+      "FIN WAIT 1, FIN ACK- SEQ0",   fin_wait_1, rcv_fin_ack ~seq:s0 ~ack:s' (),            fin_wait_1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN ACK- SEQ+",   fin_wait_1, rcv_fin_ack ~seq:s1' ~ack:s' (),           fin_wait_1_wl1, Some (exp_fin_ack ~seq:s' ());
+      "FIN WAIT 1, FIN ACK- SEQ70k", fin_wait_1, rcv_fin_ack ~seq:s2 ~ack:s' (),            fin_wait_1, Some (exp_fin_ack ~seq:s' ());
     ]
 
 let to_fin_wait_2 ~now =
@@ -926,6 +930,7 @@ let test_fin_wait_2 =
   let payload = String.make 20 '\000' in
   let s0 = Sequence.zero
   and s1 = Sequence.incr initial_seq
+  and s1' = Sequence.addi initial_seq 2
   and s2 = Sequence.addi initial_seq 70000
   in
   let s'' = Sequence.addi rng_seq 2 in
@@ -933,72 +938,72 @@ let test_fin_wait_2 =
   let s'''' = Sequence.addi rng_seq 4 in
   List.map test_state_incoming_segment
     [
-      (* name           ,      state , receive seg,          out state, out segment *)
-      "FIN WAIT 2, NOTHING" ,      fin_wait_2, rcv_no ~seq:s1 (),          fin_wait_2, None;
-      "FIN WAIT 2, NO, DATA",      fin_wait_2, rcv_no ~seq:s1 ~payload (), fin_wait_2, None;
+      (* name           ,            state ,     receive seg,                               out state, out segment *)
+      "FIN WAIT 2, NOTHING" ,        fin_wait_2, rcv_no ~seq:s1 (),                         fin_wait_2, None;
+      "FIN WAIT 2, NO, DATA",        fin_wait_2, rcv_no ~seq:s1 ~payload (),                fin_wait_2, None;
 
-      "FIN WAIT 2, ACK",           fin_wait_2, rcv_ack ~seq:s1 ~ack:s''' (), fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, ACK-1",         fin_wait_2, rcv_ack ~seq:s1 ~ack:s'' (), fin_wait_2, None;
-      "FIN WAIT 2, ACK+1",         fin_wait_2, rcv_ack ~seq:s1 ~ack:(Sequence.addi rng_seq 4) (), fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, ACK, DATA",     fin_wait_2, rcv_ack ~seq:s1 ~ack:s''' ~payload (), fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, ACK",             fin_wait_2, rcv_ack ~seq:s1 ~ack:s''' (),              fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, ACK-",            fin_wait_2, rcv_ack ~seq:s1 ~ack:s'' (),               fin_wait_2, None;
+      "FIN WAIT 2, ACK+",            fin_wait_2, rcv_ack ~seq:s1 ~ack:s'''' (),             fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, ACK, DATA",       fin_wait_2, rcv_ack ~seq:s1 ~ack:s''' ~payload (),     fin_wait_2, Some (exp_ack ~seq:s'' ());
 
       (* TODO again. RST without ACK - drop? *)
-      "FIN WAIT 2, RST",           fin_wait_2, rcv_rst ~seq:s1 (), tcp_listen, None;
-      "FIN WAIT 2, RST, DATA",     fin_wait_2, rcv_rst ~seq:s1 ~payload (), tcp_listen, None;
-      "FIN WAIT 2, RST 0",         fin_wait_2, rcv_rst ~seq:s0 (),      fin_wait_2, None;
-      "FIN WAIT 2, RST 1",         fin_wait_2, rcv_rst ~seq:(Sequence.addi initial_seq 2) (),      fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, RST 2",         fin_wait_2, rcv_rst ~seq:s2 (),      fin_wait_2, None;
-      "FIN WAIT 2, RST+ACK",       fin_wait_2, rcv_rst_ack ~seq:s1 ~ack:s''' (), tcp_listen, None;
-      "FIN WAIT 2, RST+ACK, DATA", fin_wait_2, rcv_rst_ack ~seq:s1 ~ack:s''' ~payload (), tcp_listen, None;
-      "FIN WAIT 2, RST+ACK 0",     fin_wait_2, rcv_rst_ack ~seq:s0 ~ack:s''' (),  fin_wait_2, None;
-      "FIN WAIT 2, RST+ACK 1",     fin_wait_2, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, RST+ACK 2",     fin_wait_2, rcv_rst_ack ~seq:s2 ~ack:s''' (),  fin_wait_2, None;
-      "FIN WAIT 2, RST+ACK'",       fin_wait_2, rcv_rst_ack ~seq:s1 ~ack:s'''' (), tcp_listen, None;
-      "FIN WAIT 2, RST+ACK' 0",     fin_wait_2, rcv_rst_ack ~seq:s0 ~ack:s'''' (),  fin_wait_2, None;
-      "FIN WAIT 2, RST+ACK' 1",     fin_wait_2, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, RST+ACK' 2",     fin_wait_2, rcv_rst_ack ~seq:s2 ~ack:s'''' (),  fin_wait_2, None;
-      "FIN WAIT 2, RST+ACK.",       fin_wait_2, rcv_rst_ack ~seq:s1 ~ack:s'' (), tcp_listen, None;
-      "FIN WAIT 2, RST+ACK. 0",     fin_wait_2, rcv_rst_ack ~seq:s0 ~ack:s'' (),  fin_wait_2, None;
-      "FIN WAIT 2, RST+ACK. 1",     fin_wait_2, rcv_rst_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, RST+ACK. 2",     fin_wait_2, rcv_rst_ack ~seq:s2 ~ack:s'' (),  fin_wait_2, None;
+      "FIN WAIT 2, RST",             fin_wait_2, rcv_rst ~seq:s1 (),                        tcp_listen, None;
+      "FIN WAIT 2, RST, DATA",       fin_wait_2, rcv_rst ~seq:s1 ~payload (),               tcp_listen, None;
+      "FIN WAIT 2, RST SEQ0",        fin_wait_2, rcv_rst ~seq:s0 (),                        fin_wait_2, None;
+      "FIN WAIT 2, RST SEQ+",        fin_wait_2, rcv_rst ~seq:s1' (),                       fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, RST SEQ70k",      fin_wait_2, rcv_rst ~seq:s2 (),                        fin_wait_2, None;
+      "FIN WAIT 2, RST ACK",         fin_wait_2, rcv_rst_ack ~seq:s1 ~ack:s''' (),          tcp_listen, None;
+      "FIN WAIT 2, RST ACK, DATA",   fin_wait_2, rcv_rst_ack ~seq:s1 ~ack:s''' ~payload (), tcp_listen, None;
+      "FIN WAIT 2, RST ACK SEQ0",    fin_wait_2, rcv_rst_ack ~seq:s0 ~ack:s''' (),          fin_wait_2, None;
+      "FIN WAIT 2, RST ACK SEQ+",    fin_wait_2, rcv_rst_ack ~seq:s1' ~ack:s''' (),         fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, RST ACK SEQ70k",  fin_wait_2, rcv_rst_ack ~seq:s2 ~ack:s''' (),          fin_wait_2, None;
+      "FIN WAIT 2, RST ACK+",        fin_wait_2, rcv_rst_ack ~seq:s1 ~ack:s'''' (),         tcp_listen, None;
+      "FIN WAIT 2, RST ACK+ SEQ0",   fin_wait_2, rcv_rst_ack ~seq:s0 ~ack:s'''' (),         fin_wait_2, None;
+      "FIN WAIT 2, RST ACK+ SEQ+",   fin_wait_2, rcv_rst_ack ~seq:s1' ~ack:s'''' (),        fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, RST ACK+ SEQ70k", fin_wait_2, rcv_rst_ack ~seq:s2 ~ack:s'''' (),         fin_wait_2, None;
+      "FIN WAIT 2, RST ACK-",        fin_wait_2, rcv_rst_ack ~seq:s1 ~ack:s'' (),           tcp_listen, None;
+      "FIN WAIT 2, RST ACK- SEQ0",   fin_wait_2, rcv_rst_ack ~seq:s0 ~ack:s'' (),           fin_wait_2, None;
+      "FIN WAIT 2, RST ACK- SEQ+",   fin_wait_2, rcv_rst_ack ~seq:s1' ~ack:s'' (),          fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, RST ACK- SEQ70k", fin_wait_2, rcv_rst_ack ~seq:s2 ~ack:s'' (),           fin_wait_2, None;
 
-      "FIN WAIT 2, SYN",           fin_wait_2, rcv_syn ~seq:s1 (),              fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, SYN, DATA",     fin_wait_2, rcv_syn ~seq:s1 ~payload (),     fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, SYN 0",         fin_wait_2, rcv_syn ~seq:s0 (),      fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, SYN 1",         fin_wait_2, rcv_syn ~seq:(Sequence.addi initial_seq 2) (),      fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, SYN 2",         fin_wait_2, rcv_syn ~seq:s2 (),      fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, SYN+ACK",       fin_wait_2, rcv_syn_ack ~seq:s1 ~ack:s''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, SYN+ACK, DATA", fin_wait_2, rcv_syn_ack ~seq:s1 ~ack:s''' ~payload (), fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, SYN+ACK 0",     fin_wait_2, rcv_syn_ack ~seq:s0 ~ack:s''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, SYN+ACK 1",     fin_wait_2, rcv_syn_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, SYN+ACK 2",     fin_wait_2, rcv_syn_ack ~seq:s2 ~ack:s''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, SYN+ACK'",       fin_wait_2, rcv_syn_ack ~seq:s1 ~ack:s'''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, SYN+ACK' 0",     fin_wait_2, rcv_syn_ack ~seq:s0 ~ack:s'''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, SYN+ACK' 1",     fin_wait_2, rcv_syn_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, SYN+ACK' 2",     fin_wait_2, rcv_syn_ack ~seq:s2 ~ack:s'''' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, SYN+ACK.",       fin_wait_2, rcv_syn_ack ~seq:s1 ~ack:s'' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, SYN+ACK. 0",     fin_wait_2, rcv_syn_ack ~seq:s0 ~ack:s'' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, SYN+ACK. 1",     fin_wait_2, rcv_syn_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, SYN+ACK. 2",     fin_wait_2, rcv_syn_ack ~seq:s2 ~ack:s'' (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN",             fin_wait_2, rcv_syn ~seq:s1 (),                        fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN, DATA",       fin_wait_2, rcv_syn ~seq:s1 ~payload (),               fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN SEQ0",        fin_wait_2, rcv_syn ~seq:s0 (),                        fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN SEQ+",        fin_wait_2, rcv_syn ~seq:s1' (),                       fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN SEQ70k",      fin_wait_2, rcv_syn ~seq:s2 (),                        fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN ACK",         fin_wait_2, rcv_syn_ack ~seq:s1 ~ack:s''' (),          fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN ACK, DATA",   fin_wait_2, rcv_syn_ack ~seq:s1 ~ack:s''' ~payload (), fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN ACK SEQ0",    fin_wait_2, rcv_syn_ack ~seq:s0 ~ack:s''' (),          fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN ACK SEQ+",    fin_wait_2, rcv_syn_ack ~seq:s1' ~ack:s''' (),         fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN ACK SEQ70k",  fin_wait_2, rcv_syn_ack ~seq:s2 ~ack:s''' (),          fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN ACK+",        fin_wait_2, rcv_syn_ack ~seq:s1 ~ack:s'''' (),         fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN ACK+ SEQ0",   fin_wait_2, rcv_syn_ack ~seq:s0 ~ack:s'''' (),         fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN ACK+ SEQ+",   fin_wait_2, rcv_syn_ack ~seq:s1' ~ack:s'''' (),        fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN ACK+ SEQ70k", fin_wait_2, rcv_syn_ack ~seq:s2 ~ack:s'''' (),         fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN ACK-",        fin_wait_2, rcv_syn_ack ~seq:s1 ~ack:s'' (),           fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN ACK- SEQ0",   fin_wait_2, rcv_syn_ack ~seq:s0 ~ack:s'' (),           fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN ACK- SEQ+",   fin_wait_2, rcv_syn_ack ~seq:s1' ~ack:s'' (),          fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, SYN ACK- SEQ70k", fin_wait_2, rcv_syn_ack ~seq:s2 ~ack:s'' (),           fin_wait_2, Some (exp_ack ~seq:s'' ());
 
-      "FIN WAIT 2, FIN",           fin_wait_2, rcv_fin ~seq:s1 (),               fin_wait_2, None;
-      "FIN WAIT 2, FIN, DATA",     fin_wait_2, rcv_fin ~seq:s1 ~payload (),      fin_wait_2, None;
-      "FIN WAIT 2, FIN 0",         fin_wait_2, rcv_fin ~seq:s0 (),       fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, FIN 1",         fin_wait_2, rcv_fin ~seq:(Sequence.addi initial_seq 2) (), fin_wait_2, None;
-      "FIN WAIT 2, FIN 2",         fin_wait_2, rcv_fin ~seq:s2 (),       fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, FIN+ACK",       fin_wait_2, rcv_fin_ack ~seq:s1 ~ack:s''' (),           fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, FIN+ACK, DATA", fin_wait_2, rcv_fin_ack ~seq:s1 ~ack:s''' ~payload (),  fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, FIN+ACK 0",     fin_wait_2, rcv_fin_ack ~seq:s0 ~ack:s''' (),   fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, FIN+ACK 1",     fin_wait_2, rcv_fin_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s''' (), fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, FIN+ACK 2",     fin_wait_2, rcv_fin_ack ~seq:s2 ~ack:s''' (),   fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, FIN+ACK'",       fin_wait_2, rcv_fin_ack ~seq:s1 ~ack:s'''' (),           fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, FIN+ACK' 0",     fin_wait_2, rcv_fin_ack ~seq:s0 ~ack:s'''' (),   fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, FIN+ACK' 1",     fin_wait_2, rcv_fin_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'''' (), fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, FIN+ACK' 2",     fin_wait_2, rcv_fin_ack ~seq:s2 ~ack:s'''' (),   fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, FIN+ACK.",       fin_wait_2, rcv_fin_ack ~seq:s1 ~ack:s'' (),   time_wait, Some (exp_ack ~seq:s'' ~ack:(Sequence.addi initial_seq 2) ());
-      "FIN WAIT 2, FIN+ACK. 0",     fin_wait_2, rcv_fin_ack ~seq:s0 ~ack:s'' (),   fin_wait_2, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, FIN+ACK. 1",     fin_wait_2, rcv_fin_ack ~seq:(Sequence.addi initial_seq 2) ~ack:s'' (), fin_wait_2_wl1, Some (exp_ack ~seq:s'' ());
-      "FIN WAIT 2, FIN+ACK. 2",     fin_wait_2, rcv_fin_ack ~seq:s2 ~ack:s'' (),   fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN",             fin_wait_2, rcv_fin ~seq:s1 (),                        fin_wait_2, None;
+      "FIN WAIT 2, FIN, DATA",       fin_wait_2, rcv_fin ~seq:s1 ~payload (),               fin_wait_2, None;
+      "FIN WAIT 2, FIN SEQ0",        fin_wait_2, rcv_fin ~seq:s0 (),                        fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN SEQ+",        fin_wait_2, rcv_fin ~seq:s1' (),                       fin_wait_2, None;
+      "FIN WAIT 2, FIN SEQ70k",      fin_wait_2, rcv_fin ~seq:s2 (),                        fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN ACK",         fin_wait_2, rcv_fin_ack ~seq:s1 ~ack:s''' (),          fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN ACK, DATA",   fin_wait_2, rcv_fin_ack ~seq:s1 ~ack:s''' ~payload (), fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN ACK SEQ0",    fin_wait_2, rcv_fin_ack ~seq:s0 ~ack:s''' (),          fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN ACK SEQ+",    fin_wait_2, rcv_fin_ack ~seq:s1' ~ack:s''' (),         fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN ACK SEQ70k",  fin_wait_2, rcv_fin_ack ~seq:s2 ~ack:s''' (),          fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN ACK+",        fin_wait_2, rcv_fin_ack ~seq:s1 ~ack:s'''' (),         fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN ACK+ SEQ0",   fin_wait_2, rcv_fin_ack ~seq:s0 ~ack:s'''' (),         fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN ACK+ SEQ+",   fin_wait_2, rcv_fin_ack ~seq:s1' ~ack:s'''' (),        fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN ACK+ SEQ70k", fin_wait_2, rcv_fin_ack ~seq:s2 ~ack:s'''' (),         fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN ACK-",        fin_wait_2, rcv_fin_ack ~seq:s1 ~ack:s'' (),           time_wait, Some (exp_ack ~seq:s'' ~ack:s1' ());
+      "FIN WAIT 2, FIN ACK- SEQ0",   fin_wait_2, rcv_fin_ack ~seq:s0 ~ack:s'' (),           fin_wait_2, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN ACK- SEQ+",   fin_wait_2, rcv_fin_ack ~seq:s1' ~ack:s'' (),          fin_wait_2_wl1, Some (exp_ack ~seq:s'' ());
+      "FIN WAIT 2, FIN ACK- SEQ70k", fin_wait_2, rcv_fin_ack ~seq:s2 ~ack:s'' (),           fin_wait_2, Some (exp_ack ~seq:s'' ());
     ]
 
 let to_closing ~now =
@@ -1050,6 +1055,7 @@ let test_closing =
   let payload = String.make 20 '\000' in
   let s0 = Sequence.zero
   and s1 = Sequence.addi initial_seq 2
+  and s1' = Sequence.addi initial_seq 3
   and s2 = Sequence.addi initial_seq 70000
   in
   let s' = Sequence.addi rng_seq 1 in
@@ -1058,72 +1064,72 @@ let test_closing =
   let s'''' = Sequence.addi rng_seq 4 in
   List.map test_state_incoming_segment
     [
-      (* name           ,      state , receive seg,          out state, out segment *)
-      "CLOSING, NOTHING" ,      closing, rcv_no ~seq:s1 (),          closing, None;
-      "CLOSING, NO, DATA",      closing, rcv_no ~seq:s1 ~payload (), closing, None;
+      (* name           ,         state ,  receive seg,                               out state, out segment *)
+      "CLOSING, NOTHING" ,        closing, rcv_no ~seq:s1 (),                         closing, None;
+      "CLOSING, NO, DATA",        closing, rcv_no ~seq:s1 ~payload (),                closing, None;
 
-      "CLOSING, ACK",           closing, rcv_ack ~seq:s1 ~ack:s''' (), closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, ACK-1",         closing, rcv_ack ~seq:s1 ~ack:s'' (), time_wait, None;
-      "CLOSING, ACK+1",         closing, rcv_ack ~seq:s1 ~ack:(Sequence.addi rng_seq 4) (), closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, ACK, DATA",     closing, rcv_ack ~seq:s1 ~ack:s''' ~payload (), closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, ACK",             closing, rcv_ack ~seq:s1 ~ack:s''' (),              closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, ACK-",            closing, rcv_ack ~seq:s1 ~ack:s'' (),               time_wait, None;
+      "CLOSING, ACK+",            closing, rcv_ack ~seq:s1 ~ack:s'''' (),             closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, ACK, DATA",       closing, rcv_ack ~seq:s1 ~ack:s''' ~payload (),     closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
 
       (* TODO again. RST without ACK - drop? *)
-      "CLOSING, RST",           closing, rcv_rst ~seq:s1 (), tcp_listen, None;
-      "CLOSING, RST, DATA",     closing, rcv_rst ~seq:s1 ~payload (), tcp_listen, None;
-      "CLOSING, RST 0",         closing, rcv_rst ~seq:s0 (),      closing, None;
-      "CLOSING, RST 1",         closing, rcv_rst ~seq:(Sequence.addi initial_seq 3) (),      closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
-      "CLOSING, RST 2",         closing, rcv_rst ~seq:s2 (),      closing, None;
-      "CLOSING, RST+ACK",       closing, rcv_rst_ack ~seq:s1 ~ack:s''' (), tcp_listen, None;
-      "CLOSING, RST+ACK, DATA", closing, rcv_rst_ack ~seq:s1 ~ack:s''' ~payload (), tcp_listen, None;
-      "CLOSING, RST+ACK 0",     closing, rcv_rst_ack ~seq:s0 ~ack:s''' (),  closing, None;
-      "CLOSING, RST+ACK 1",     closing, rcv_rst_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s''' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
-      "CLOSING, RST+ACK 2",     closing, rcv_rst_ack ~seq:s2 ~ack:s''' (),  closing, None;
-      "CLOSING, RST+ACK'",       closing, rcv_rst_ack ~seq:s1 ~ack:s'''' (), tcp_listen, None;
-      "CLOSING, RST+ACK' 0",     closing, rcv_rst_ack ~seq:s0 ~ack:s'''' (),  closing, None;
-      "CLOSING, RST+ACK' 1",     closing, rcv_rst_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s'''' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
-      "CLOSING, RST+ACK' 2",     closing, rcv_rst_ack ~seq:s2 ~ack:s'''' (),  closing, None;
-      "CLOSING, RST+ACK.",       closing, rcv_rst_ack ~seq:s1 ~ack:s'' (), tcp_listen, None;
-      "CLOSING, RST+ACK. 0",     closing, rcv_rst_ack ~seq:s0 ~ack:s'' (),  closing, None;
-      "CLOSING, RST+ACK. 1",     closing, rcv_rst_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s'' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
-      "CLOSING, RST+ACK. 2",     closing, rcv_rst_ack ~seq:s2 ~ack:s'' (),  closing, None;
+      "CLOSING, RST",             closing, rcv_rst ~seq:s1 (),                        tcp_listen, None;
+      "CLOSING, RST, DATA",       closing, rcv_rst ~seq:s1 ~payload (),               tcp_listen, None;
+      "CLOSING, RST SEQ0",        closing, rcv_rst ~seq:s0 (),                        closing, None;
+      "CLOSING, RST SEQ+",        closing, rcv_rst ~seq:s1' (),                       closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, RST SEQ70k",      closing, rcv_rst ~seq:s2 (),                        closing, None;
+      "CLOSING, RST ACK",         closing, rcv_rst_ack ~seq:s1 ~ack:s''' (),          tcp_listen, None;
+      "CLOSING, RST ACK, DATA",   closing, rcv_rst_ack ~seq:s1 ~ack:s''' ~payload (), tcp_listen, None;
+      "CLOSING, RST ACK SEQ0",    closing, rcv_rst_ack ~seq:s0 ~ack:s''' (),          closing, None;
+      "CLOSING, RST ACK SEQ+",    closing, rcv_rst_ack ~seq:s1' ~ack:s''' (),         closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, RST ACK SEQ70k",  closing, rcv_rst_ack ~seq:s2 ~ack:s''' (),          closing, None;
+      "CLOSING, RST ACK+",        closing, rcv_rst_ack ~seq:s1 ~ack:s'''' (),         tcp_listen, None;
+      "CLOSING, RST ACK+ SEQ0",   closing, rcv_rst_ack ~seq:s0 ~ack:s'''' (),         closing, None;
+      "CLOSING, RST ACK+ SEQ+",   closing, rcv_rst_ack ~seq:s1' ~ack:s'''' (),        closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, RST ACK+ SEQ70k", closing, rcv_rst_ack ~seq:s2 ~ack:s'''' (),         closing, None;
+      "CLOSING, RST ACK-",        closing, rcv_rst_ack ~seq:s1 ~ack:s'' (),           tcp_listen, None;
+      "CLOSING, RST ACK- SEQ0",   closing, rcv_rst_ack ~seq:s0 ~ack:s'' (),           closing, None;
+      "CLOSING, RST ACK- SEQ+",   closing, rcv_rst_ack ~seq:s1' ~ack:s'' (),          closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, RST ACK- SEQ70k", closing, rcv_rst_ack ~seq:s2 ~ack:s'' (),           closing, None;
 
-      "CLOSING, SYN",           closing, rcv_syn ~seq:s1 (),              closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
-      "CLOSING, SYN, DATA",     closing, rcv_syn ~seq:s1 ~payload (),     closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
-      "CLOSING, SYN 0",         closing, rcv_syn ~seq:s0 (),      closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, SYN 1",         closing, rcv_syn ~seq:(Sequence.addi initial_seq 3) (),      closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
-      "CLOSING, SYN 2",         closing, rcv_syn ~seq:s2 (),      closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, SYN+ACK",       closing, rcv_syn_ack ~seq:s1 ~ack:s''' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
-      "CLOSING, SYN+ACK, DATA", closing, rcv_syn_ack ~seq:s1 ~ack:s''' ~payload (), closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
-      "CLOSING, SYN+ACK 0",     closing, rcv_syn_ack ~seq:s0 ~ack:s''' (),  closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, SYN+ACK 1",     closing, rcv_syn_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s''' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
-      "CLOSING, SYN+ACK 2",     closing, rcv_syn_ack ~seq:s2 ~ack:s''' (),  closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, SYN+ACK'",       closing, rcv_syn_ack ~seq:s1 ~ack:s'''' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
-      "CLOSING, SYN+ACK' 0",     closing, rcv_syn_ack ~seq:s0 ~ack:s'''' (),  closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, SYN+ACK' 1",     closing, rcv_syn_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s'''' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
-      "CLOSING, SYN+ACK' 2",     closing, rcv_syn_ack ~seq:s2 ~ack:s'''' (),  closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, SYN+ACK.",       closing, rcv_syn_ack ~seq:s1 ~ack:s'' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
-      "CLOSING, SYN+ACK. 0",     closing, rcv_syn_ack ~seq:s0 ~ack:s'' (),  closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, SYN+ACK. 1",     closing, rcv_syn_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s'' (),  closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
-      "CLOSING, SYN+ACK. 2",     closing, rcv_syn_ack ~seq:s2 ~ack:s'' (),  closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, SYN",             closing, rcv_syn ~seq:s1 (),                        closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN, DATA",       closing, rcv_syn ~seq:s1 ~payload (),               closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN SEQ0",        closing, rcv_syn ~seq:s0 (),                        closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, SYN SEQ+",        closing, rcv_syn ~seq:s1' (),                       closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN SEQ70k",      closing, rcv_syn ~seq:s2 (),                        closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, SYN ACK",         closing, rcv_syn_ack ~seq:s1 ~ack:s''' (),          closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN ACK, DATA",   closing, rcv_syn_ack ~seq:s1 ~ack:s''' ~payload (), closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN ACK SEQ0",    closing, rcv_syn_ack ~seq:s0 ~ack:s''' (),          closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, SYN ACK SEQ+",    closing, rcv_syn_ack ~seq:s1' ~ack:s''' (),         closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN ACK SEQ70k",  closing, rcv_syn_ack ~seq:s2 ~ack:s''' (),          closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, SYN ACK+",        closing, rcv_syn_ack ~seq:s1 ~ack:s'''' (),         closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN ACK+ SEQ0",   closing, rcv_syn_ack ~seq:s0 ~ack:s'''' (),         closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, SYN ACK+ SEQ+",   closing, rcv_syn_ack ~seq:s1' ~ack:s'''' (),        closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN ACK+ SEQ70k", closing, rcv_syn_ack ~seq:s2 ~ack:s'''' (),         closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, SYN ACK-",        closing, rcv_syn_ack ~seq:s1 ~ack:s'' (),           closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN ACK- SEQ0",   closing, rcv_syn_ack ~seq:s0 ~ack:s'' (),           closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, SYN ACK- SEQ+",   closing, rcv_syn_ack ~seq:s1' ~ack:s'' (),          closing, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "CLOSING, SYN ACK- SEQ70k", closing, rcv_syn_ack ~seq:s2 ~ack:s'' (),           closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
 
-      "CLOSING, FIN",           closing, rcv_fin ~seq:s1 (),               closing, None;
-      "CLOSING, FIN, DATA",     closing, rcv_fin ~seq:s1 ~payload (),      closing, None;
-      "CLOSING, FIN 0",         closing, rcv_fin ~seq:s0 (),       closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, FIN 1",         closing, rcv_fin ~seq:(Sequence.addi initial_seq 3) (), closing, None;
-      "CLOSING, FIN 2",         closing, rcv_fin ~seq:s2 (),       closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, FIN+ACK",       closing, rcv_fin_ack ~seq:s1 ~ack:s''' (),           closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, FIN+ACK, DATA", closing, rcv_fin_ack ~seq:s1 ~ack:s''' ~payload (),  closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, FIN+ACK 0",     closing, rcv_fin_ack ~seq:s0 ~ack:s''' (),   closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, FIN+ACK 1",     closing, rcv_fin_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s''' (), closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, FIN+ACK 2",     closing, rcv_fin_ack ~seq:s2 ~ack:s''' (),   closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, FIN+ACK'",       closing, rcv_fin_ack ~seq:s1 ~ack:s'''' (),           closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, FIN+ACK' 0",     closing, rcv_fin_ack ~seq:s0 ~ack:s'''' (),   closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, FIN+ACK' 1",     closing, rcv_fin_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s'''' (), closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, FIN+ACK' 2",     closing, rcv_fin_ack ~seq:s2 ~ack:s'''' (),   closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, FIN+ACK.",       closing, rcv_fin_ack ~seq:s1 ~ack:s'' (),   time_wait, None;
-      "CLOSING, FIN+ACK. 0",     closing, rcv_fin_ack ~seq:s0 ~ack:s'' (),   closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
-      "CLOSING, FIN+ACK. 1",     closing, rcv_fin_ack ~seq:(Sequence.addi initial_seq 3) ~ack:s'' (), time_wait_wl1, None;
-      "CLOSING, FIN+ACK. 2",     closing, rcv_fin_ack ~seq:s2 ~ack:s'' (),   closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN",             closing, rcv_fin ~seq:s1 (),                        closing, None;
+      "CLOSING, FIN, DATA",       closing, rcv_fin ~seq:s1 ~payload (),               closing, None;
+      "CLOSING, FIN SEQ0",        closing, rcv_fin ~seq:s0 (),                        closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN SEQ+",        closing, rcv_fin ~seq:s1' (),                       closing, None;
+      "CLOSING, FIN SEQ70k",      closing, rcv_fin ~seq:s2 (),                        closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN ACK",         closing, rcv_fin_ack ~seq:s1 ~ack:s''' (),          closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN ACK, DATA",   closing, rcv_fin_ack ~seq:s1 ~ack:s''' ~payload (), closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN ACK SEQ0",    closing, rcv_fin_ack ~seq:s0 ~ack:s''' (),          closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN ACK SEQ+",    closing, rcv_fin_ack ~seq:s1' ~ack:s''' (),         closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN ACK SEQ70k",  closing, rcv_fin_ack ~seq:s2 ~ack:s''' (),          closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN ACK+",        closing, rcv_fin_ack ~seq:s1 ~ack:s'''' (),         closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN ACK+ SEQ0",   closing, rcv_fin_ack ~seq:s0 ~ack:s'''' (),         closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN ACK+ SEQ+",   closing, rcv_fin_ack ~seq:s1' ~ack:s'''' (),        closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN ACK+ SEQ70k", closing, rcv_fin_ack ~seq:s2 ~ack:s'''' (),         closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN ACK-",        closing, rcv_fin_ack ~seq:s1 ~ack:s'' (),           time_wait, None;
+      "CLOSING, FIN ACK- SEQ0",   closing, rcv_fin_ack ~seq:s0 ~ack:s'' (),           closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
+      "CLOSING, FIN ACK- SEQ+",   closing, rcv_fin_ack ~seq:s1' ~ack:s'' (),          time_wait_wl1, None;
+      "CLOSING, FIN ACK- SEQ70k", closing, rcv_fin_ack ~seq:s2 ~ack:s'' (),           closing, Some (exp_fin_ack ~seq:s' ~ack:s1 ());
     ]
 
 let to_time_wait ~now =
@@ -1139,132 +1145,147 @@ let to_time_wait ~now =
   tw
 
 let test_time_wait =
-  let tw = to_time_wait ~now:(Mtime.of_uint64_ns 0L) in
-  let seg = { basic_seg with src_port = listen_port ; dst_port = src_port ; window = 65535 } in
-  let states tcp =
-    let tcp' =
-      let conn = State.CM.find quad tcp.State.connections in
-      let cb = conn.control_block in
-      let cb = { cb with snd_wl1 = Sequence.incr cb.snd_wl1 ; rcv_wnd = cb.rcv_wnd + 1  } in
-      let conn' = { conn with control_block = cb } in
-      { tcp with connections = State.CM.add quad conn' tcp.connections }
+  let time_wait = to_time_wait ~now:(Mtime.of_uint64_ns 0L) in
+  let time_wait_wl1 =
+    let conn = State.CM.find quad time_wait.State.connections in
+    let cb = conn.control_block in
+    let cb = { cb with
+               snd_wl1 = Sequence.incr cb.snd_wl1 ;
+               rcv_wnd = cb.rcv_wnd + 1 ;
+             }
     in
-    let ch_ack =
-      { seg with seq = Sequence.addi rng_seq 2 ; ack = Some (Sequence.addi initial_seq 2) }
-    in
-    [
-      tcp, None ;
-      tcp', None ;
-      tcp_listen, None ;
-      tcp_listen, None ;
-      tcp, Some ch_ack ;
-      tcp, Some ch_ack ;
-      tcp, None ;
-      tcp', None ;
-    ]
+    let conn' = { conn with control_block = cb } in
+    { time_wait with connections = State.CM.add quad conn' time_wait.connections }
   in
-  List.map2 (fun (name, seg) (cnt, tcp, reply) ->
-      "time wait " ^ string_of_int cnt, `Quick, fun () ->
-        Alcotest.check test_full_handle ("TIME_WAIT, seg " ^ name) (tcp, reply)
-          (Input.handle_segment tw (Mtime.of_uint64_ns 0L) quad seg))
-    (test_segs ~seq:(Sequence.addi initial_seq 2) (Sequence.addi rng_seq 2) "")
-    (List.mapi (fun idx (tcp, seg) ->
-         idx, tcp, match seg with None -> [] | Some s -> [ (my_ip, your_ip, s) ])
-        (states tw))
+  let time_wait_wl1' =
+    let conn = State.CM.find quad time_wait.State.connections in
+    let cb = conn.control_block in
+    let cb = { cb with
+               snd_wl1 = Sequence.addi cb.snd_wl1 2 ;
+               rcv_wnd = cb.rcv_wnd + 1 ;
+             }
+    in
+    let conn' = { conn with control_block = cb } in
+    { time_wait with connections = State.CM.add quad conn' time_wait.connections }
+  in
+  let syn_rcvd irs =
+    let conn = State.CM.find quad time_wait.State.connections in
+    let cb = conn.control_block in
+    let rttinf = { cb.t_rttinf with
+                   t_rttupdated = 0 ;
+                   tf_srtt_valid = false ;
+                   t_srtt = Duration.of_sec 3 ;
+                   t_rttvar = 0L ;
+                   t_lastrtt = None ;
+                   t_lastshift = None }
+    in
+    let timer = Subr.start_tt_rexmt (Mtime.of_uint64_ns 0L) 0 false State.initial_cb.t_rttinf in
+    let rcv_nxt = Sequence.incr irs in
+    let rcv_adv = Sequence.addi irs (cb.rcv_wnd + 2) in
+    let cb = { cb with
+               snd_una = rng_seq ;
+               snd_max = Sequence.incr rng_seq ;
+               snd_nxt = Sequence.incr rng_seq ;
+               snd_wl1 = Sequence.zero ;
+               snd_wl2 = Sequence.zero ;
+               snd_cwnd = 2144 ;
+               rcv_wnd = cb.rcv_wnd + 1 ;
+               rcv_nxt ;
+               irs ;
+               rcv_adv ;
+               last_ack_sent = rcv_nxt ;
+               tt_rexmt = timer ;
+               tt_2msl = None ;
+               t_rttseg = Some (Mtime.of_uint64_ns 0L, rng_seq) ;
+               t_rttinf = rttinf }
+    in
+    let conn' = { conn with
+                  control_block = cb ;
+                  tcp_state = Syn_received ;
+                  cantrcvmore = false ;
+                  cantsndmore = false }
+    in
+    { time_wait with connections = State.CM.add quad conn' time_wait.connections }
+  in
+  let payload = String.make 20 '\000' in
+  let s0 = Sequence.zero
+  and s1 = Sequence.addi initial_seq 2
+  and s1' = Sequence.addi initial_seq 3
+  and s1'' = Sequence.addi initial_seq 4
+  and s2 = Sequence.addi initial_seq 70000
+  in
+  let s'' = Sequence.addi rng_seq 2 in
+  let s''' = Sequence.addi rng_seq 3 in
+  let s'''' = Sequence.addi rng_seq 4 in
+  List.map test_state_incoming_segment
+    [
+      (* name           ,           state ,    receive seg,                               out state, out segment *)
+      "TIME WAIT, NOTHING" ,        time_wait, rcv_no ~seq:s1 (),                         time_wait, None;
+      "TIME WAIT, NO, DATA",        time_wait, rcv_no ~seq:s1 ~payload (),                time_wait, None;
 
-let test_time_wait_window =
-  let tw = to_time_wait ~now:(Mtime.of_uint64_ns 0L) in
-  let seg = { basic_seg with src_port = listen_port ; dst_port = src_port ; window = 65535 } in
-  let states tcp =
-    let tcp' =
-      let conn = State.CM.find quad tcp.State.connections in
-      let cb = conn.control_block in
-      let cb = { cb with snd_wl1 = Sequence.addi cb.snd_wl1 2 ; rcv_wnd = cb.rcv_wnd + 1 } in
-      let conn' = { conn with control_block = cb } in
-      { tcp with connections = State.CM.add quad conn' tcp.connections }
-    in
-    let syn_r =
-      let conn = State.CM.find quad tcp.State.connections in
-      let cb = conn.control_block in
-      let rttinf = { cb.t_rttinf with
-                     t_rttupdated = 0 ;
-                     tf_srtt_valid = false ;
-                     t_srtt = Duration.of_sec 3 ;
-                     t_rttvar = 0L ;
-                     t_lastrtt = None ;
-                     t_lastshift = None }
-      in
-      let timer = Subr.start_tt_rexmt (Mtime.of_uint64_ns 0L) 0 false State.initial_cb.t_rttinf in
-      let cb = { cb with
-                 snd_una = rng_seq ;
-                 snd_max = Sequence.incr rng_seq ;
-                 snd_nxt = Sequence.incr rng_seq ;
-                 snd_wl1 = Sequence.zero ;
-                 snd_wl2 = Sequence.zero ;
-                 snd_cwnd = 2144 ;
-                 rcv_wnd = cb.rcv_wnd + 1 ;
-                 rcv_nxt = Sequence.addi cb.rcv_nxt 2 ;
-                 irs = Sequence.addi initial_seq 3 ;
-                 rcv_adv = Sequence.addi cb.rcv_adv 3 ;
-                 last_ack_sent = Sequence.addi cb.last_ack_sent 2 ;
-                 tt_rexmt = timer ;
-                 tt_2msl = None ;
-                 t_rttseg = Some (Mtime.of_uint64_ns 0L, rng_seq) ;
-                 t_rttinf = rttinf }
-      in
-      let conn' = { conn with
-                    control_block = cb ;
-                    tcp_state = Syn_received ;
-                    cantrcvmore = false ;
-                    cantsndmore = false }
-      in
-      { tcp with connections = State.CM.add quad conn' tcp.connections }
-    in
-    let syn_r' =
-      let conn = State.CM.find quad syn_r.State.connections in
-      let cb = conn.control_block in
-      let cb = { cb with
-                 rcv_nxt = Sequence.of_int32 70045l ;
-                 irs = Sequence.of_int32 70044l ;
-                 rcv_adv = Sequence.of_int32 135973l ;
-                 last_ack_sent = Sequence.of_int32 70045l }
-      in
-      let conn' = { conn with
-                    control_block = cb ;
-                    tcp_state = Syn_received ;
-                    cantrcvmore = false ;
-                    cantsndmore = false }
-      in
-      { tcp with connections = State.CM.add quad conn' tcp.connections }
-    in
-    let ch_ack =
-      { seg with ack = Some (Sequence.addi initial_seq 2) ; seq = Sequence.addi rng_seq 2 }
-    in
-    [
-      (* RST *)
-      tcp, None ; tcp, None ;
-      tcp, Some ch_ack ; tcp, Some ch_ack ;
-      tcp, None ; tcp, None ;
-      (* SYN *)
-      tcp, Some ch_ack ; tcp, Some ch_ack ;
-      syn_r, Some { seg with flag = Some `Syn ; ack = Some (Sequence.addi initial_seq 4) ; seq = rng_seq ; options = [ MaximumSegmentSize 1460 ] } ;
-      tcp, Some ch_ack ;
-      syn_r', Some { seg with flag = Some `Syn ; ack = Some (Sequence.of_int32 70045l) ; seq = rng_seq ; options = [ MaximumSegmentSize 1460 ] } ;
-      tcp, Some ch_ack ;
-      (* FIN *)
-      tcp, Some ch_ack ; tcp, Some ch_ack ;
-      tcp, None ; tcp', None ;
-      tcp, Some ch_ack ; tcp, Some ch_ack ;
+      "TIME WAIT, ACK",             time_wait, rcv_ack ~seq:s1 ~ack:s''' (),              time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, ACK-",            time_wait, rcv_ack ~seq:s1 ~ack:s'' (),               time_wait_wl1, None;
+      "TIME WAIT, ACK+",            time_wait, rcv_ack ~seq:s1 ~ack:s'''' (),             time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, ACK, DATA",       time_wait, rcv_ack ~seq:s1 ~ack:s''' ~payload (),     time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+
+      (* TODO again. RST without ACK - drop? *)
+      "TIME WAIT, RST",             time_wait, rcv_rst ~seq:s1 (),                        tcp_listen, None;
+      "TIME WAIT, RST, DATA",       time_wait, rcv_rst ~seq:s1 ~payload (),               tcp_listen, None;
+      "TIME WAIT, RST SEQ0",        time_wait, rcv_rst ~seq:s0 (),                        time_wait, None;
+      "TIME WAIT, RST SEQ+",        time_wait, rcv_rst ~seq:s1' (),                       time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, RST SEQ70k",      time_wait, rcv_rst ~seq:s2 (),                        time_wait, None;
+      "TIME WAIT, RST ACK",         time_wait, rcv_rst_ack ~seq:s1 ~ack:s''' (),          tcp_listen, None;
+      "TIME WAIT, RST ACK, DATA",   time_wait, rcv_rst_ack ~seq:s1 ~ack:s''' ~payload (), tcp_listen, None;
+      "TIME WAIT, RST ACK SEQ0",    time_wait, rcv_rst_ack ~seq:s0 ~ack:s''' (),          time_wait, None;
+      "TIME WAIT, RST ACK SEQ+",    time_wait, rcv_rst_ack ~seq:s1' ~ack:s''' (),         time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, RST ACK SEQ70k",  time_wait, rcv_rst_ack ~seq:s2 ~ack:s''' (),          time_wait, None;
+      "TIME WAIT, RST ACK+",        time_wait, rcv_rst_ack ~seq:s1 ~ack:s'''' (),         tcp_listen, None;
+      "TIME WAIT, RST ACK+ SEQ0",   time_wait, rcv_rst_ack ~seq:s0 ~ack:s'''' (),         time_wait, None;
+      "TIME WAIT, RST ACK+ SEQ+",   time_wait, rcv_rst_ack ~seq:s1' ~ack:s'''' (),        time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, RST ACK+ SEQ70k", time_wait, rcv_rst_ack ~seq:s2 ~ack:s'''' (),         time_wait, None;
+      "TIME WAIT, RST ACK-",        time_wait, rcv_rst_ack ~seq:s1 ~ack:s'' (),           tcp_listen, None;
+      "TIME WAIT, RST ACK- SEQ0",   time_wait, rcv_rst_ack ~seq:s0 ~ack:s'' (),           time_wait, None;
+      "TIME WAIT, RST ACK- SEQ+",   time_wait, rcv_rst_ack ~seq:s1' ~ack:s'' (),          time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, RST ACK- SEQ70k", time_wait, rcv_rst_ack ~seq:s2 ~ack:s'' (),           time_wait, None;
+
+      "TIME WAIT, SYN",             time_wait, rcv_syn ~seq:s1 (),                        time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, SYN, DATA",       time_wait, rcv_syn ~seq:s1 ~payload (),               time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, SYN SEQ0",        time_wait, rcv_syn ~seq:s0 (),                        time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, SYN SEQ+",        time_wait, rcv_syn ~seq:s1' (),                       syn_rcvd s1', Some (exp_syn_ack ~ack:s1'' ());
+      "TIME WAIT, SYN SEQ70k",      time_wait, rcv_syn ~seq:s2 (),                        syn_rcvd s2, Some (exp_syn_ack ~ack:(Sequence.of_int32 70043l) ());
+      "TIME WAIT, SYN ACK",         time_wait, rcv_syn_ack ~seq:s1 ~ack:s''' (),          time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, SYN ACK, DATA",   time_wait, rcv_syn_ack ~seq:s1 ~ack:s''' ~payload (), time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, SYN ACK SEQ0",    time_wait, rcv_syn_ack ~seq:s0 ~ack:s''' (),          time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, SYN ACK SEQ+",    time_wait, rcv_syn_ack ~seq:s1' ~ack:s''' (),         time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, SYN ACK SEQ70k",  time_wait, rcv_syn_ack ~seq:s2 ~ack:s''' (),          time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, SYN ACK+",        time_wait, rcv_syn_ack ~seq:s1 ~ack:s'''' (),         time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, SYN ACK+ SEQ0",   time_wait, rcv_syn_ack ~seq:s0 ~ack:s'''' (),         time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, SYN ACK+ SEQ+",   time_wait, rcv_syn_ack ~seq:s1' ~ack:s'''' (),        time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, SYN ACK+ SEQ70k", time_wait, rcv_syn_ack ~seq:s2 ~ack:s'''' (),         time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, SYN ACK-",        time_wait, rcv_syn_ack ~seq:s1 ~ack:s'' (),           time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, SYN ACK- SEQ0",   time_wait, rcv_syn_ack ~seq:s0 ~ack:s'' (),           time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, SYN ACK- SEQ+",   time_wait, rcv_syn_ack ~seq:s1' ~ack:s'' (),          time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, SYN ACK- SEQ70k", time_wait, rcv_syn_ack ~seq:s2 ~ack:s'' (),           time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+
+      "TIME WAIT, FIN",             time_wait, rcv_fin ~seq:s1 (),                        time_wait, None;
+      "TIME WAIT, FIN, DATA",       time_wait, rcv_fin ~seq:s1 ~payload (),               time_wait, None;
+      "TIME WAIT, FIN SEQ0",        time_wait, rcv_fin ~seq:s0 (),                        time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, FIN SEQ+",        time_wait, rcv_fin ~seq:s1' (),                       time_wait, None;
+      "TIME WAIT, FIN SEQ70k",      time_wait, rcv_fin ~seq:s2 (),                        time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, FIN ACK",         time_wait, rcv_fin_ack ~seq:s1 ~ack:s''' (),          time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, FIN ACK, DATA",   time_wait, rcv_fin_ack ~seq:s1 ~ack:s''' ~payload (), time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, FIN ACK SEQ0",    time_wait, rcv_fin_ack ~seq:s0 ~ack:s''' (),          time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, FIN ACK SEQ+",    time_wait, rcv_fin_ack ~seq:s1' ~ack:s''' (),         time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, FIN ACK SEQ70k",  time_wait, rcv_fin_ack ~seq:s2 ~ack:s''' (),          time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, FIN ACK+",        time_wait, rcv_fin_ack ~seq:s1 ~ack:s'''' (),         time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, FIN ACK+ SEQ0",   time_wait, rcv_fin_ack ~seq:s0 ~ack:s'''' (),         time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, FIN ACK+ SEQ+",   time_wait, rcv_fin_ack ~seq:s1' ~ack:s'''' (),        time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, FIN ACK+ SEQ70k", time_wait, rcv_fin_ack ~seq:s2 ~ack:s'''' (),         time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, FIN ACK-",        time_wait, rcv_fin_ack ~seq:s1 ~ack:s'' (),           time_wait_wl1, None;
+      "TIME WAIT, FIN ACK- SEQ0",   time_wait, rcv_fin_ack ~seq:s0 ~ack:s'' (),           time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
+      "TIME WAIT, FIN ACK- SEQ+",   time_wait, rcv_fin_ack ~seq:s1' ~ack:s'' (),          time_wait_wl1', None;
+      "TIME WAIT, FIN ACK- SEQ70k", time_wait, rcv_fin_ack ~seq:s2 ~ack:s'' (),           time_wait, Some (exp_ack ~seq:s'' ~ack:s1 ());
     ]
-  in
-  List.map2 (fun (name, seg) (cnt, tcp, reply) ->
-      "window time wait " ^ string_of_int cnt, `Quick, fun () ->
-        Alcotest.check test_full_handle ("TIME WAIT, seg " ^ name) (tcp, reply)
-          (Input.handle_segment tw (Mtime.of_uint64_ns 0L) quad seg))
-    (window_segs ~seq:(Sequence.addi initial_seq 2) (Sequence.addi rng_seq 2))
-    (List.mapi (fun idx (tcp, seg) ->
-         idx, tcp, match seg with None -> [] | Some s -> [ (my_ip, your_ip, s) ])
-        (states tw))
 
 let to_close_wait ~now =
   let est = to_established ~now in
@@ -1847,7 +1868,7 @@ let tests =
   test_fin_wait_1 @
   test_fin_wait_2 @
   test_closing @
-  test_time_wait @ test_time_wait_window @
+  test_time_wait @
   test_close_wait @ test_close_wait_window @
   test_last_ack @ test_last_ack_window @
   test_window_probe @ test_teardown @ test_edge
