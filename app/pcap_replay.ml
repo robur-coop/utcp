@@ -105,7 +105,7 @@ let initial_packet state ip rng_data now ~src ~dst tcp =
       Bytes.set_int32_le rng_data 0 (Cstruct.BE.get_uint32 tcp' 4);
       (* replay the 0 packet *)
       Logs.info (fun m -> m "replay packet 0");
-      let state, _stuff, out = Utcp.handle_buf state now ~src ~dst tcp in
+      let state, _stuff, out = Utcp.handle_buf ~validate_checksum:true state now ~src ~dst tcp in
       List.iter print_out out;
       state
     in
@@ -137,7 +137,7 @@ let jump () filename ip =
           state, f
         else if Ipaddr.compare x dst = 0 then begin
           Logs.info (fun m -> m "replay packet %u" idx);
-          let state, evs, out = Utcp.handle_buf state mt ~src ~dst tcp in
+          let state, evs, out = Utcp.handle_buf ~validate_checksum:true state mt ~src ~dst tcp in
           (List.iter (function
                | `Established (fl, _) ->
                  Logs.info (fun m -> m "flow established! (previously %s)"

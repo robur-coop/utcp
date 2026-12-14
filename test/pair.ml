@@ -32,7 +32,7 @@ let queue outs =
 let deliver side bufs =
   List.iter (fun (src, dst, buf) ->
       incr segments;
-      let st, evs, outs = handle_buf side.st !now ~src ~dst buf in
+      let st, evs, outs = handle_buf ~validate_checksum:true side.st !now ~src ~dst buf in
       side.st <- st;
       List.iter (function
           | `Established (flow, _) -> side.flow <- Some flow

@@ -2,8 +2,6 @@
 let src = Logs.Src.create "tcp.segment" ~doc:"TCP segment"
 module Log = (val Logs.src_log src : Logs.LOG)
 
-let header_size = 20
-
 let guard f e = if f then Ok () else Error e
 
 let ( let* ) = Result.bind
@@ -385,6 +383,14 @@ let tcp_output_really_helper now (src, src_port, dst, dst_port) window_probe con
   in
   let last_sndq_data_seq = Sequence.addi cb.State.snd_una (Rope.length conn.sndq) in
   (*: The data to send in this segment (if any) :*)
+  let burst =
+    let mss = cb.State.t_maxseg in
+    if cb.State.t_tso_max = 0 || mss < cb.State.t_device_mss then mss
+    else Int.max mss (cb.State.t_tso_max / mss * mss)
+    (* NOTE(dinosaure): here, we pad and send full segments ([mss] bytes)
+       as FreeBSD does here in the TSO mode:
+       https://github.com/freebsd/freebsd-src/blob/34b0e01a4e844573cc3b0b1dc2078237d16f7f68/sys/netinet/tcp_output.c#L935 *)
+  in
   let data_to_send, more_data_could_be_sent =
     let data' =
       Rope.shift conn.State.sndq
@@ -396,9 +402,9 @@ let tcp_output_really_helper now (src, src_port, dst, dst_port) window_probe con
     let dlen = Rope.length data' in
     let len_could_be_sent = Int.max 0 snd_wnd_unused in
     let data' =
-      let len = Int.min dlen (Int.min len_could_be_sent cb.State.t_maxseg) in
+      let len = Int.min dlen (Int.min len_could_be_sent burst) in
       Rope.chop data' len in
-    data', dlen > cb.t_maxseg && len_could_be_sent > cb.t_maxseg
+    data', dlen > burst && len_could_be_sent > burst
   in
   let dlen = Rope.length data_to_send in
   (*: Should [[FIN]] be set in this segment? :*)
@@ -608,13 +614,16 @@ let checksum ~src ~dst cs =
   Cstruct.BE.set_uint16 cs 16 0;
   Checksum.finally (Checksum.feed_cstruct sum cs)
 
+let partial_checksum ~src ~dst len =
+  Checksum.fold (pseudo_header_csum ~src ~dst len)
+
 let encode_into buf t =
   let opt_len = length_options t.options in
   Cstruct.BE.set_uint16 buf 0 t.src_port;
   Cstruct.BE.set_uint16 buf 2 t.dst_port;
   Cstruct.BE.set_uint32 buf 4 (Sequence.to_int32 t.seq);
   Cstruct.BE.set_uint32 buf 8 (match t.ack with None -> 0l | Some a -> Sequence.to_int32 a);
-  Cstruct.set_uint8 buf 12 ((header_size + opt_len) lsl 2); (* upper 4 bit, lower 4 reserved *)
+  Cstruct.set_uint8 buf 12 ((Params.tcp_hlen + opt_len) lsl 2); (* upper 4 bit, lower 4 reserved *)
   Cstruct.set_uint8 buf 13 (Flag.encode ((match t.ack with None -> false | Some _ -> true), t.flag, t.push));
   Cstruct.BE.set_uint16 buf 14 t.window;
   let _ = encode_options buf 20 t.options in
@@ -626,7 +635,7 @@ let encode_into buf t =
   go (20 + opt_len) t.payload
 
 let length t =
-  header_size + t.payload_len + length_options t.options
+  Params.tcp_hlen + t.payload_len + length_options t.options
 
 let encode t =
   let buf = Cstruct.create (length t) in
@@ -637,6 +646,15 @@ let encode_and_checksum_into now buf ~src ~dst t =
   encode_into buf t;
   let checksum = checksum ~src ~dst buf in
   Cstruct.BE.set_uint16 buf 16 checksum;
+  State.Tracing.debug (fun m -> m "%a [%a] out %u %s"
+                          State.Connection.pp (src, t.src_port, dst, t.dst_port)
+                          Mtime.pp now t.payload_len
+                          (Base64.encode_string (Cstruct.to_string buf)))
+
+let encode_and_partial_checksum_into now buf ~src ~dst t =
+  encode_into buf t;
+  let len = Cstruct.length buf in
+  Cstruct.BE.set_uint16 buf 16 (partial_checksum ~src ~dst len);
   State.Tracing.debug (fun m -> m "%a [%a] out %u %s"
                           State.Connection.pp (src, t.src_port, dst, t.dst_port)
                           Mtime.pp now t.payload_len
@@ -664,7 +682,7 @@ let to_chunks cs =
   go [] cs
 
 let decode data =
-  let* () = guard (Cstruct.length data >= header_size) (`Msg "too small") in
+  let* () = guard (Cstruct.length data >= Params.tcp_hlen) (`Msg "too small") in
   let src_port = Cstruct.BE.get_uint16 data 0
   and dst_port = Cstruct.BE.get_uint16 data 2
   and seq = Sequence.of_int32 (Cstruct.BE.get_uint32 data 4)
@@ -684,7 +702,7 @@ let decode data =
   let* () =
     guard (Cstruct.length data >= data_off) (`Msg "data_offset too big")
   in
-  let options_buf = Cstruct.sub data header_size (data_off - header_size) in
+  let options_buf = Cstruct.sub data Params.tcp_hlen (data_off - Params.tcp_hlen) in
   let* options = decode_options options_buf in
   let payload = Cstruct.shift data data_off in
   let payload_len = Cstruct.length payload in
@@ -693,13 +711,15 @@ let decode data =
   Ok ({ src_port; dst_port; seq; ack; flag; push; window; options; payload_len; payload },
       checksum)
 
-let decode_and_validate ~src ~dst data =
+let decode_and_validate ~validate_checksum ~src ~dst data =
   let* t, pkt_csum = decode data in
-  let computed = checksum ~src ~dst data in
-  (* these are already checks done in deliver_in_4, etc. *)
-  let pkt_csum = if pkt_csum = 0xffff then 0x0 else pkt_csum in
   let* () =
-    guard (computed = pkt_csum) (`Msg "invalid checksum")
+    if validate_checksum then begin
+      let computed = checksum ~src ~dst data in
+      (* these are already checks done in deliver_in_4, etc. *)
+      let pkt_csum = if pkt_csum = 0xffff then 0x0 else pkt_csum in
+      guard (computed = pkt_csum) (`Msg "invalid checksum")
+    end else Ok ()
   in
   let* () =
     match src, dst with

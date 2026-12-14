@@ -196,7 +196,7 @@ module Make (Ip : Tcpip.Ip.S with type ipaddr = Ipaddr.t) = struct
           Error `Timeout
 
   let input t ~src ~dst data =
-    let tcp, evs, segs = Utcp.handle_buf t.tcp (now ()) ~src ~dst data in
+    let tcp, evs, segs = Utcp.handle_buf ~validate_checksum:true t.tcp (now ()) ~src ~dst data in
     t.tcp <- tcp;
     List.iter (function
         | `Established (id, `Passive) ->

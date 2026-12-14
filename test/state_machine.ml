@@ -408,7 +408,7 @@ let test_window_probe =
      5961 § 3.2). *)
   let handle tcp now seg =
     let data = Segment.encode_and_checksum now ~src:your_ip ~dst:my_ip seg in
-    handle_buf tcp now ~src:your_ip ~dst:my_ip data
+    handle_buf ~validate_checksum:true tcp now ~src:your_ip ~dst:my_ip data
   in
   let _0ns = Mtime.of_uint64_ns 0L in
   let established_and_filled () =
@@ -514,7 +514,7 @@ let test_window_probe =
 
 let handle ~now tcp seg =
   let data = Segment.encode_and_checksum now ~src:your_ip ~dst:my_ip seg in
-  handle_buf tcp now ~src:your_ip ~dst:my_ip data
+  handle_buf ~validate_checksum:true tcp now ~src:your_ip ~dst:my_ip data
 
 let established ~now () =
   let ctr = ref 0 in

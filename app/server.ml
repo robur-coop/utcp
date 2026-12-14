@@ -50,7 +50,7 @@ let jump () =
       (fun ~src ~dst payload ->
          let src = Ipaddr.V4 src and dst = Ipaddr.V4 dst in
          let s', evs, data =
-           Utcp.handle_buf !s (Mtime_clock.now ()) ~src ~dst payload
+           Utcp.handle_buf ~validate_checksum:true !s (Mtime_clock.now ()) ~src ~dst payload
          in
          (List.iter (function
           | `Established _id -> Logs.app (fun m -> m "connection established")

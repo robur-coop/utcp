@@ -20,7 +20,7 @@ type 'a state
 
 (** [empty ?mtu make_notify id] constructs an empty TCP state with a function
     how to create a notifications, and an identifier for the TCP stack. *)
-val empty : ?mtu:int -> ?sndbuf:int -> ?rcvbuf:int -> (unit -> 'a) -> string -> 'a state
+val empty : ?mtu:int -> ?tso_v4:int -> ?tso_v6:int -> ?sndbuf:int -> ?rcvbuf:int -> (unit -> 'a) -> string -> 'a state
 
 (** [start_listen t port] adds [port] to the set of listened to ports. *)
 val start_listen : 'a state -> int -> 'a state
@@ -127,7 +127,7 @@ module Segment : sig
       error, also packets to and from the same endpoint (equal IP address and
       equal port). If the result is Ok, it is a segment and the flow.
   *)
-  val decode_and_validate : src:Ipaddr.t -> dst:Ipaddr.t -> Cstruct.t ->
+  val decode_and_validate : validate_checksum:bool -> src:Ipaddr.t -> dst:Ipaddr.t -> Cstruct.t ->
     (t * flow, [ `Msg of string ]) result
 
   (** [length seg] computes the length in bytes of [s]. *)
@@ -142,6 +142,11 @@ module Segment : sig
       into the buffer [buf], and computes its checksum. The value [now] is only
       used for logging. *)
   val encode_and_checksum_into : Mtime.t -> Cstruct.t -> src:Ipaddr.t -> dst:Ipaddr.t -> t -> unit
+
+  (** [encode_and_partial_checksum_into now buf ~src ~dst seg] is like {!val:encode_and_checksum},
+      but only stores the pseudo-header sum (folded, {b not} complemented) in the checksum field.
+      [buf] must be exactly [length seg] bytes. *)
+  val encode_and_partial_checksum_into : Mtime.t -> Cstruct.t -> src:Ipaddr.t -> dst:Ipaddr.t -> t -> unit
 
   (** [checksum ~src ~dst buf] computes the checksum of [buf]. *)
   val checksum : src:Ipaddr.t -> dst:Ipaddr.t -> Cstruct.t -> int
@@ -160,10 +165,12 @@ type output = Ipaddr.t * Ipaddr.t * Segment.t
 val timer : 'a state -> Mtime.t ->
   ('a state * (flow * [ `Retransmission_exceeded | `Timer_2msl | `Timer_connection_established | `Timer_fin_wait_2 ] * 'a * 'a) list * output list)
 
-(** [handle_buf state now ~src ~dst buf] handles the buffer [buf] for the TCP
-    stack. This results in a fresh state, optionally a change in the flow
-    (Established, Drop, Received, Send), and a list of segments to send. *)
-val handle_buf : 'a state -> Mtime.t -> src:Ipaddr.t -> dst:Ipaddr.t ->
+(** [handle_buf validate_checksum state now ~src ~dst buf] handles the buffer
+    [buf] for the TCP stack. This results in a fresh state, optionally a change
+    in the flow (Established, Drop, Received, Send), and a list of segments to
+    send. When [validate_checksum] is [false], the TCP checksum is {b not}
+    verified. *)
+val handle_buf : validate_checksum:bool -> 'a state -> Mtime.t -> src:Ipaddr.t -> dst:Ipaddr.t ->
   Cstruct.t ->
   ('a state * [ `Established of flow * [ `Active of 'a | `Passive ]
               | `Drop of flow * 'a list
@@ -298,7 +305,9 @@ module State : sig
     snd_ssthresh_prev : int ;
     snd_recover : Sequence.t ;
     t_segq : Reassembly_queue.t ;
-    t_softerror : string option
+    t_softerror : string option ;
+    t_device_mss : int ;
+    t_tso_max : int ;
   }
   val initial_cb : control_block
   type 'a conn_state = {
@@ -327,11 +336,13 @@ module State : sig
     mutable ctr : int ;
     mk_notify : unit -> 'a;
     mtu : int;
+    tso_v4 : int;
+    tso_v6 : int;
     sndbuf : int;
     rcvbuf : int;
   }
   val pp : Mtime.t -> 'a t Fmt.t
-  val empty : ?mtu:int -> ?sndbuf:int -> ?rcvbuf:int -> (unit -> 'a) -> string -> 'a t
+  val empty : ?mtu:int -> ?tso_v4:int -> ?tso_v6:int -> ?sndbuf:int -> ?rcvbuf:int -> (unit -> 'a) -> string -> 'a t
   val start_listen : 'a t -> int -> 'a t
   val stop_listen : 'a t -> int -> 'a t
 end

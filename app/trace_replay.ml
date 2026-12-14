@@ -224,7 +224,7 @@ let jump () filename ip =
         match msg.func with
         | `Handle_buf ->
           let data = Cstruct.of_string (Option.get (snd msg.data)) in
-          let state, evs, out = Utcp.handle_buf state tm ~src ~dst data in
+          let state, evs, out = Utcp.handle_buf ~validate_checksum:true state tm ~src ~dst data in
           (List.iter (function
                | `Established (fl, _) ->
                  Logs.info (fun m -> m "flow established! (previously %s)"
