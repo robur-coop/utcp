@@ -1,3 +1,14 @@
+# 0.0.11 (2026-12-14)
+
+* Offloading support (@dinosaure https://git.robur.coop/robur/utcp/pulls/19)
+* Follow FreeBSD on incoming RST
+  (@hannes https://git.robur.coop/robur/utcp/pulls/44)
+* Adapt in-window from tcpm-tcp-seq-validation draft, fix simultaneous close
+  (@hannes https://git.robur.coop/robur/utcp/pulls/32,
+   @hhugo https://github.com/robur-coop/utcp/pull/81)
+* Drop and close connection when the persist timer array is exceeded
+  (@hannes https://git.robur.coop/robur/utcp/pulls/29)
+
 # 0.0.10 (2026-11-05)
 
 * Relicense to AGPL, add AI.md
