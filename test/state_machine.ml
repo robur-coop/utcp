@@ -235,11 +235,12 @@ let test_closed =
   and s1 = Sequence.incr initial_seq
   and s2 = Sequence.addi initial_seq 70000
   in
+  (* adheres to RFC 9293, 3.10.7.1 *)
   List.map test_state_incoming_segment
     [
       (* name,                   state, receive seg,             out state, out segment *)
       "CLOSED, NOTHING" ,       closed, rcv_no (),               closed, Some (exp_rst_ack ~seq:s0 ());
-      "CLOSED, NO, DATA",       closed, rcv_no ~payload (),      closed, Some (exp_rst_ack ~ack:(Sequence.addi initial_seq plen) ~seq:Sequence.zero ());
+      "CLOSED, NO, DATA",       closed, rcv_no ~payload (),      closed, Some (exp_rst_ack ~seq:s0 ~ack:(Sequence.addi initial_seq plen) ());
 
       "CLOSED, ACK",            closed, rcv_ack (),              closed, Some (exp_rst ());
       "CLOSED, ACK, DATA",      closed, rcv_ack ~payload (),     closed, Some (exp_rst ());
@@ -318,9 +319,12 @@ let test_listen =
       "LISTEN, NOTHING" ,       listen, rcv_no (),               listen, None;
       "LISTEN, NO, DATA",       listen, rcv_no ~payload (),      listen, None;
 
+      (* RFC 9293, 3.7.10.2 "any acknowledgement is bad in LISTEN, send RST"
+         also below all the receives with ACK *)
       "LISTEN, ACK",            listen, rcv_ack (),              listen, Some (exp_rst ());
       "LISTEN, ACK, DATA",      listen, rcv_ack ~payload (),     listen, Some (exp_rst ());
 
+      (* RFC 9293, 3.7.10.2 "could not be valid, should be ignored. return!" *)
       "LISTEN, RST",            listen, rcv_rst (),              listen, None;
       "LISTEN, RST, DATA",      listen, rcv_rst ~payload (),     listen, None;
       "LISTEN, RST SEQ0",       listen, rcv_rst ~seq:s0 (),      listen, None;
@@ -410,6 +414,14 @@ let test_syn_sent =
     { syn_sent with connections = State.CM.add quad conn' syn_sent.connections }
   in
   let s' = Sequence.incr rng_seq in
+  (* TODO missing from model:
+     - deliver-in-7c/7d (RST in SYN_SENT)
+     - deliver-in-2a (unacceptable ACK get RST, boring segments are ignored)
+     - deliver-in-2b simultaneous open -> SYN_RECEIVED (syn+ack out) *)
+  (* TODO missing from RFC 9293 3.7.10.3:
+     - if ACK is set, and ACK <= ISS or ACK > snd_nxt, send a RST (unless RST is set - if so, drop segment)
+     - if RST is set, do blind reset check (seq = rcv_nxt)
+       - if RST is set and ACK acceptable, signal user "connection reset", drop segment, enter CLOSED state *)
   List.map test_state_incoming_segment
     [
       (* name,                       state, receive seg,                     out state, out segment *)
@@ -430,7 +442,6 @@ let test_syn_sent =
       "SYN SENT, RST+ACK SEQ+",   syn_sent, rcv_rst_ack ~seq:s1 (),          syn_sent, None;
       "SYN SENT, RST+ACK SEQ70k", syn_sent, rcv_rst_ack ~seq:s2 (),          syn_sent, None;
 
-      (* TODO: these are the simultaneous open connections, and should result in SYN_RECEIVED *)
       "SYN SENT, SYN",            syn_sent, rcv_syn (),                      syn_sent, None;
       "SYN SENT, SYN, DATA",      syn_sent, rcv_syn ~payload (),             syn_sent, None;
       "SYN SENT, SYN SEQ0",       syn_sent, rcv_syn ~seq:s0 (),              syn_sent, None;
