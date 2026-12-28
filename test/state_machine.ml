@@ -237,7 +237,7 @@ let test_closed =
   in
   List.map test_state_incoming_segment
     [
-      (* name           ,      state , receive seg,              out state, out segment *)
+      (* name,                   state, receive seg,             out state, out segment *)
       "CLOSED, NOTHING" ,       closed, rcv_no (),               closed, Some (exp_rst_ack ~seq:s0 ());
       "CLOSED, NO, DATA",       closed, rcv_no ~payload (),      closed, Some (exp_rst_ack ~ack:(Sequence.addi initial_seq plen) ~seq:Sequence.zero ());
 
@@ -314,7 +314,7 @@ let test_listen =
   in
   List.map test_state_incoming_segment
     [
-      (* name           ,       state , receive seg,             out state, out segment *)
+      (* name,                   state, receive seg,             out state, out segment *)
       "LISTEN, NOTHING" ,       listen, rcv_no (),               listen, None;
       "LISTEN, NO, DATA",       listen, rcv_no ~payload (),      listen, None;
 
@@ -412,7 +412,7 @@ let test_syn_sent =
   let s' = Sequence.incr rng_seq in
   List.map test_state_incoming_segment
     [
-      (* name           ,           state , receive seg,                     out state, out segment *)
+      (* name,                       state, receive seg,                     out state, out segment *)
       "SYN SENT, NOTHING" ,       syn_sent, rcv_no (),                       syn_sent, None;
       "SYN SENT, NO, DATA",       syn_sent, rcv_no ~payload (),              syn_sent, None;
 
@@ -487,7 +487,7 @@ let test_syn_rcvd =
   let s'' = Sequence.addi rng_seq 2 in
   List.map test_state_incoming_segment
     [
-      (* name           ,            state , receive seg,                             out state, out segment *)
+      (* name,                        state, receive seg,                             out state, out segment *)
       "SYN RCVD, NOTHING" ,        syn_rcvd, rcv_no ~seq:s1 (),                       syn_rcvd, None;
       "SYN RCVD, NO, DATA",        syn_rcvd, rcv_no ~seq:s1 ~payload (),              syn_rcvd, None;
 
@@ -597,7 +597,7 @@ let test_established =
   let s'' = Sequence.addi rng_seq 2 in
   List.map test_state_incoming_segment
     [
-      (* name           ,              state ,     receive seg,                             out state, out segment *)
+      (* name,                              state, receive seg,                             out state, out segment *)
       "ESTABLISHED, NOTHING" ,        established, rcv_no ~seq:s1 (),                       established, None;
       "ESTABLISHED, NO, DATA",        established, rcv_no ~seq:s1 ~payload (),              established, None;
 
@@ -770,7 +770,7 @@ let test_fin_wait_1 =
   let s''' = Sequence.addi rng_seq 3 in
   List.map test_state_incoming_segment
     [
-      (* name           ,            state ,     receive seg,                               out state, out segment *)
+      (* name,                            state, receive seg,                               out state, out segment *)
       "FIN WAIT 1, NOTHING" ,        fin_wait_1, rcv_no ~seq:s1 (),                         fin_wait_1, None;
       "FIN WAIT 1, NO, DATA",        fin_wait_1, rcv_no ~seq:s1 ~payload (),                fin_wait_1, None;
 
@@ -888,7 +888,7 @@ let test_fin_wait_2 =
   let s'''' = Sequence.addi rng_seq 4 in
   List.map test_state_incoming_segment
     [
-      (* name           ,            state ,     receive seg,                               out state, out segment *)
+      (* name,                            state, receive seg,                               out state, out segment *)
       "FIN WAIT 2, NOTHING" ,        fin_wait_2, rcv_no ~seq:s1 (),                         fin_wait_2, None;
       "FIN WAIT 2, NO, DATA",        fin_wait_2, rcv_no ~seq:s1 ~payload (),                fin_wait_2, None;
 
@@ -1014,7 +1014,7 @@ let test_closing =
   let s'''' = Sequence.addi rng_seq 4 in
   List.map test_state_incoming_segment
     [
-      (* name           ,         state ,  receive seg,                               out state, out segment *)
+      (* name,                      state, receive seg,                               out state, out segment *)
       "CLOSING, NOTHING" ,        closing, rcv_no ~seq:s1 (),                         closing, None;
       "CLOSING, NO, DATA",        closing, rcv_no ~seq:s1 ~payload (),                closing, None;
 
@@ -1169,7 +1169,7 @@ let test_time_wait =
   let s'''' = Sequence.addi rng_seq 4 in
   List.map test_state_incoming_segment
     [
-      (* name           ,           state ,    receive seg,                               out state, out segment *)
+      (* name,                          state, receive seg,                               out state, out segment *)
       "TIME WAIT, NOTHING" ,        time_wait, rcv_no ~seq:s1 (),                         time_wait, None;
       "TIME WAIT, NO, DATA",        time_wait, rcv_no ~seq:s1 ~payload (),                time_wait, None;
 
@@ -1299,7 +1299,7 @@ let test_close_wait =
   let s''' = Sequence.addi rng_seq 3 in
   List.map test_state_incoming_segment
     [
-      (* name           ,           state ,    receive seg,                               out state, out segment *)
+      (* name,                            state, receive seg,                              out state, out segment *)
       "CLOSE WAIT, NOTHING" ,        close_wait, rcv_no ~seq:s1 (),                        close_wait, None;
       "CLOSE WAIT, NO, DATA",        close_wait, rcv_no ~seq:s1 ~payload (),               close_wait, None;
 
@@ -1367,7 +1367,6 @@ let test_close_wait =
       "CLOSE WAIT, FIN ACK- SEQ70k", close_wait, rcv_fin_ack ~seq:s2 ~ack:s' (),           close_wait, Some (exp_ack ~seq:s' ~ack:s1 ());
     ]
 
-
 let test_last_ack =
   let to_last_ack ~now =
     let cw = to_close_wait ~now in
@@ -1430,7 +1429,7 @@ let test_last_ack =
   let s''' = Sequence.addi rng_seq 3 in
   List.map test_state_incoming_segment
     [
-      (* name           ,           state ,    receive seg,                               out state, out segment *)
+      (* name,                        state, receive seg,                              out state, out segment *)
       "LAST ACK, NOTHING" ,        last_ack, rcv_no ~seq:s1 (),                        last_ack, None;
       "LAST ACK, NO, DATA",        last_ack, rcv_no ~seq:s1 ~payload (),               last_ack, None;
 
